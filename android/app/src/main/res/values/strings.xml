@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">KhataAuto</string>
+    <string name="notification_listener_label">KhataAuto Payment Auto-Reader</string>
+</resources>

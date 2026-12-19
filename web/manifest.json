@@ -1,0 +1,17 @@
+{
+  "name": "KhataAuto - Auto Income & Expense Tracker",
+  "short_name": "KhataAuto",
+  "description": "Automatic income, expense, credit card, debit card, PhonePe and Google Pay tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

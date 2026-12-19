@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6366f1" />
+  <title>KhataAuto — Auto Income &amp; Expense Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">₹</div>
+        <div>
+          <h1>KhataAuto</h1>
+          <span data-i18n="appTag">Auto Income &amp; Expense Tracker</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="dashboard"><span class="nav-ico">📊</span><span data-i18n="navDashboard">Dashboard</span></button>
+        <button class="nav-btn" data-view="import"><span class="nav-ico">⚡</span><span data-i18n="navImport">Auto Import</span></button>
+        <button class="nav-btn" data-view="transactions"><span class="nav-ico">📒</span><span data-i18n="navTransactions">Hisab</span></button>
+        <button class="nav-btn" data-view="cards"><span class="nav-ico">💳</span><span data-i18n="navCards">Cards</span></button>
+        <button class="nav-btn" data-view="android"><span class="nav-ico">🤖</span><span data-i18n="navAndroid">Android Auto</span></button>
+        <button class="nav-btn" data-view="settings"><span class="nav-ico">⚙️</span><span data-i18n="navSettings">Settings</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="pill-toggle-row">
+          <button class="chip-btn" id="btnToggleLang">🌐 Hinglish</button>
+          <button class="chip-btn" id="btnToggleTheme">🌙 Dark</button>
+        </div>
+        <button class="btn btn-sm" id="btnQuickExportCsv" style="justify-content:center;">⬇ Export CSV</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2 class="topbar-title" id="topbarTitle">Dashboard</h2>
+          <select class="month-select" id="monthFilter" aria-label="Filter by month">
+            <option value="all">All Months</option>
+          </select>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnDemoSms">✨ <span data-i18n="loadDemo">Demo SMS Test</span></button>
+          <button class="btn btn-primary btn-sm" id="btnQuickAdd" data-i18n="quickAdd">+ Entry</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- DASHBOARD -->
+        <section class="view active" id="view-dashboard">
+          <div class="kpi-grid">
+            <div class="kpi-card income">
+              <div class="kpi-label"><span data-i18n="totalIncome">Total Income</span><span>↗</span></div>
+              <div class="kpi-value" id="kpiIncome">₹0</div>
+              <div class="kpi-sub" id="kpiIncomeSub">Salary, Refund, Credits</div>
+            </div>
+            <div class="kpi-card expense">
+              <div class="kpi-label"><span data-i18n="totalExpense">Total Expense</span><span>↘</span></div>
+              <div class="kpi-value" id="kpiExpense">₹0</div>
+              <div class="kpi-sub" id="kpiExpenseSub">Card Spend: ₹0</div>
+            </div>
+            <div class="kpi-card balance">
+              <div class="kpi-label"><span data-i18n="bankBalance">Bank Balance</span><span>🏦</span></div>
+              <div class="kpi-value" id="kpiBalance">₹0</div>
+              <div class="kpi-sub" id="kpiSavingsSub">Net Bachat: ₹0</div>
+            </div>
+            <div class="kpi-card cards">
+              <div class="kpi-label"><span data-i18n="cardDue">Credit Card Due</span><span>💳</span></div>
+              <div class="kpi-value" id="kpiCardDue">₹0</div>
+              <div class="kpi-sub" id="kpiCardPaidSub">Card Bill Paid: ₹0</div>
+            </div>
+          </div>
+
+          <div class="card budget-box" id="budgetCard">
+            <div class="budget-nums">
+              <strong data-i18n="budgetStatus">Monthly Budget Status</strong>
+              <span id="budgetText">₹0 / ₹45,000</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="budgetBar" style="width:0%;background:var(--income)"></div>
+            </div>
+            <div class="insights-strip" id="insightsStrip"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title" data-i18n="monthlyFlow">Monthly Income vs Expense</h3>
+              </div>
+              <div id="chartMonthly"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title" data-i18n="byCategory">Category-wise Kharcha</h3>
+              </div>
+              <div id="chartCategory"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title" data-i18n="recentTxns">Recent Transactions</h3>
+                <button class="btn btn-sm" id="btnGoAllTxns" data-i18n="viewAll">Sab Dekho</button>
+              </div>
+              <div id="recentTxnList"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title" data-i18n="byMode">Payment Mode Breakdown</h3>
+              </div>
+              <div id="chartModes"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AUTO IMPORT HUB -->
+        <section class="view" id="view-import">
+          <div class="card" style="margin-bottom:16px;">
+            <h3 class="card-title" style="font-size:18px;margin-bottom:4px;" data-i18n="importTitle">Smart Auto-Record Hub</h3>
+            <p class="helper-note" style="margin:0 0 16px;" data-i18n="importSub">
+              SMS paste karo, Notification text daalo, ya Bank/Credit Card CSV Statement upload karo — sab auto-detect ho jayega.
+            </p>
+
+            <div class="tabs">
+              <button class="tab-btn active" data-tab="sms" data-i18n="tabSms">SMS / Notification Paste</button>
+              <button class="tab-btn" data-tab="csv" data-i18n="tabCsv">Bank / Card CSV Upload</button>
+              <button class="tab-btn" data-tab="json" data-i18n="tabJson">Android Sync JSON</button>
+            </div>
+
+            <!-- SMS TAB -->
+            <div class="tab-panel active" id="tab-sms">
+              <textarea class="input" id="smsInput" placeholder="Yahan 1 ya multiple Bank / PhonePe / Google Pay / Paytm / Credit Card / Debit Card SMS paste karo...&#10;&#10;Example:&#10;Sent Rs.485.00 from HDFC Bank A/c XX4821 to Swiggy via PhonePe UPI (@ybl) on 03-12-2026."></textarea>
+              <div class="row-flex" style="margin-top:12px;">
+                <button class="btn btn-primary" id="btnParseSms">⚡ <span data-i18n="parseBtn">Auto-Parse &amp; Preview</span></button>
+                <button class="btn" id="btnFillSampleSms">📋 <span data-i18n="sampleBtn">Sample Indian SMS Daalo</span></button>
+                <button class="btn" id="btnClearSms" data-i18n="clearBtn">Clear</button>
+              </div>
+              <p class="helper-note" data-i18n="ignoredNote">OTPs, offers aur failed transactions automatically skip ho jaate hain.</p>
+            </div>
+
+            <!-- CSV TAB -->
+            <div class="tab-panel" id="tab-csv">
+              <div class="row-flex" style="margin-bottom:12px;">
+                <label style="font-size:13px;font-weight:600;color:var(--text-muted);">Default Mode:</label>
+                <select class="input" id="csvDefaultMode">
+                  <option value="Auto Detect">Auto Detect</option>
+                  <option value="Credit Card">Credit Card</option>
+                  <option value="Debit Card">Debit Card</option>
+                  <option value="PhonePe">PhonePe</option>
+                  <option value="Google Pay">Google Pay</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                </select>
+                <button class="btn btn-sm" id="btnDownloadSampleCsv">⬇ Sample CSV</button>
+              </div>
+              <label class="dropzone" for="csvFileInput" id="csvDropzone">
+                <div style="font-size:32px;margin-bottom:6px;">📄</div>
+                <strong>Click karke CSV statement choose karo</strong>
+                <div class="helper-note">Supports HDFC, ICICI, SBI, Axis, Kotak &amp; Credit Card CSV exports (Date, Description, Debit, Credit / Amount)</div>
+                <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
+              </label>
+            </div>
+
+            <!-- JSON SYNC TAB -->
+            <div class="tab-panel" id="tab-json">
+              <p class="helper-note" style="margin-top:0;">Android KhataAuto app se exported <code>khataauto-export.json</code> paste ya upload karo — duplicates automatically skip honge.</p>
+              <div class="row-flex" style="margin-bottom:10px;">
+                <label class="btn" for="jsonFileInput">📂 Choose JSON File</label>
+                <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
+              </div>
+              <textarea class="input" id="jsonSyncInput" placeholder='[{"date":"2026-12-19","type":"expense","amount":250,"mode":"PhonePe","merchant":"Chai Point","category":"Food & Dining"}]'></textarea>
+              <div class="row-flex" style="margin-top:12px;">
+                <button class="btn btn-primary" id="btnParseJsonSync">🔄 Preview Sync Entries</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Parsed Preview -->
+          <div class="card" id="previewCard" style="display:none;">
+            <div class="card-header">
+              <h3 class="card-title" id="previewHeading">Parsed Preview</h3>
+              <div class="row-flex">
+                <button class="btn btn-sm" id="btnSelectAllPreview">Select New</button>
+                <button class="btn btn-success btn-sm" id="btnSavePreview">✓ <span data-i18n="saveSelected">Save Selected Entries</span></button>
+              </div>
+            </div>
+            <div id="previewList"></div>
+            <div id="skippedSummary" class="helper-note"></div>
+          </div>
+        </section>
+
+        <!-- TRANSACTIONS -->
+        <section class="view" id="view-transactions">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">All Transactions (<span id="txnCount">0</span>)</h3>
+              <div class="row-flex">
+                <button class="btn btn-sm" id="btnResetFilters">Reset</button>
+                <button class="btn btn-sm" id="btnExportFilteredCsv">⬇ Export CSV</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <input type="search" class="input" id="searchInput" placeholder="Search merchant, bank, ref, note..." style="flex:1;min-width:190px;" />
+              <select class="input" id="filterType">
+                <option value="all">All Types</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+                <option value="cc_payment">CC Bill Payment</option>
+              </select>
+              <select class="input" id="filterMode">
+                <option value="all">All Modes</option>
+              </select>
+              <select class="input" id="filterCategory">
+                <option value="all">All Categories</option>
+              </select>
+              <select class="input" id="filterSource">
+                <option value="all">All Sources</option>
+                <option value="sms">Auto SMS</option>
+                <option value="notification">Notification</option>
+                <option value="csv">CSV Import</option>
+                <option value="manual">Manual</option>
+                <option value="sync">Android Sync</option>
+              </select>
+            </div>
+            <div id="allTxnList"></div>
+          </div>
+        </section>
+
+        <!-- CARDS -->
+        <section class="view" id="view-cards">
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header" style="margin-bottom:4px;">
+              <div>
+                <h3 class="card-title" style="font-size:18px;">Credit Cards Tracker</h3>
+                <p class="helper-note" style="margin:2px 0 0;">Credit Card spends automatically add hote hain, aur CC Bill Payment record karne par double-count nahi hota — sirf card due aur bank balance update hota hai!</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnAddCard">+ Add Card</button>
+            </div>
+          </div>
+          <div class="cc-grid" id="cardsGrid"></div>
+        </section>
+
+        <!-- ANDROID AUTO-READER -->
+        <section class="view" id="view-android">
+          <div class="card" style="margin-bottom:16px;">
+            <h3 class="card-title" style="font-size:18px;margin-bottom:6px;">🤖 Real Auto-Record on Android (SMS + PhonePe + GPay Notifications)</h3>
+            <p class="helper-note" style="margin-top:0;">
+              Browser security ki wajah se koi bhi website phone ke SMS ya PhonePe/Google Pay notifications directly nahi padh sakti. Isliye humne isi project ke <code>android/</code> folder mein <strong>complete native Kotlin + Jetpack Compose Android App</strong> bana diya hai!
+            </p>
+            <div class="step-list" style="margin-top:14px;">
+              <div class="step-card">
+                <div class="step-num">1</div>
+                <div>
+                  <strong>SMS Auto-Reader (<code>SmsReceiver.kt</code>)</strong>
+                  <div class="helper-note">Background mein HDFC, ICICI, SBI, Axis, Kotak, Credit Card, Debit Card aur UPI SMS aate hi automatic parse karke save karta hai (OTPs ignore!).</div>
+                </div>
+              </div>
+              <div class="step-card">
+                <div class="step-num">2</div>
+                <div>
+                  <strong>PhonePe / GPay / Paytm Notification Listener (<code>PaymentNotificationListener.kt</code>)</strong>
+                  <div class="helper-note">SMS late aane par ya na aane par bhi PhonePe, Google Pay, Paytm, Amazon Pay aur Bank app notifications se instant auto-record!</div>
+                </div>
+              </div>
+              <div class="step-card">
+                <div class="step-num">3</div>
+                <div>
+                  <strong>APK kaise banayein? (2 Options)</strong>
+                  <div class="helper-note">
+                    • <strong>Option A (Android Studio):</strong> <code>android/</code> folder ko Android Studio mein open karo aur <em>Build → Build APK</em> dabao.<br/>
+                    • <strong>Option B (No PC install — GitHub Actions):</strong> Is project ko GitHub par push karo, included <code>.github/workflows/build-apk.yml</code> automatically <code>app-debug.apk</code> build kar dega!
+                  </div>
+                </div>
+              </div>
+              <div class="step-card">
+                <div class="step-num">4</div>
+                <div>
+                  <strong>Web App ke saath Sync</strong>
+                  <div class="helper-note">Android app ke <em>Export JSON</em> button se file share karke yahan <strong>Auto Import → Android Sync JSON</strong> tab mein daalo — sare transactions duplicates ke bina merge ho jayenge!</div>
+                </div>
+              </div>
+            </div>
+            <div class="row-flex" style="margin-top:16px;">
+              <span class="code-pill">Package: com.khataauto.app</span>
+              <span class="code-pill">Folder: khata-auto/android/</span>
+              <span class="code-pill">Permissions: RECEIVE_SMS, READ_SMS, BIND_NOTIFICATION_LISTENER_SERVICE</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="view" id="view-settings">
+          <div class="grid-2-eq">
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:14px;">Account &amp; Budget Settings</h3>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label>Opening Bank Balance (₹)</label>
+                <input type="number" class="input" id="setOpeningBalance" step="0.01" />
+              </div>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label>Monthly Expense Budget (₹)</label>
+                <input type="number" class="input" id="setMonthlyBudget" step="100" />
+              </div>
+              <button class="btn btn-primary" id="btnSaveSettings">Save Settings</button>
+            </div>
+            <div class="card">
+              <h3 class="card-title" style="margin-bottom:14px;">Backup &amp; Data Control</h3>
+              <p class="helper-note" style="margin-top:0;">Saara data 100% private aur offline tumhare browser/device par (<code>localStorage</code>) saved hai.</p>
+              <div class="row-flex" style="margin-bottom:12px;">
+                <button class="btn" id="btnBackupJson">⬇ Download JSON Backup</button>
+                <label class="btn" for="restoreJsonInput">⬆ Restore Backup</label>
+                <input type="file" id="restoreJsonInput" accept=".json,application/json" style="display:none;" />
+              </div>
+              <button class="btn btn-danger" id="btnClearAllData">🗑 Delete All Transactions</button>
+            </div>
+          </div>
+
+          <!-- SUPABASE CLOUD SYNC & LOGIN -->
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" style="font-size:16px;">☁️ Supabase Cloud Sync &amp; Login</h3>
+                <p class="helper-note" style="margin:2px 0 0;">Apne kisi bhi Supabase project mein <code>supabase/schema.sql</code> run karo, phir URL + Publishable Key daal kar multi-device sync &amp; login chalu karo.</p>
+              </div>
+              <span class="badge" id="sbStatusBadge">Not Connected</span>
+            </div>
+
+            <div class="form-grid" style="margin-bottom:12px;">
+              <div class="form-group">
+                <label>Supabase Project URL</label>
+                <input type="url" class="input" id="sbUrl" placeholder="https://xxxxx.supabase.co" />
+              </div>
+              <div class="form-group">
+                <label>Publishable Key (sb_publishable_... / anon)</label>
+                <input type="password" class="input" id="sbKey" placeholder="sb_publishable_..." autocomplete="off" />
+              </div>
+            </div>
+            <div class="row-flex" style="margin-bottom:16px;">
+              <button class="btn btn-sm" id="btnSbSaveCfg">Save Config</button>
+              <button class="btn btn-sm" id="btnSbClearCfg">Disconnect</button>
+              <span class="helper-note" style="margin:0;">🔒 Secret / service_role key kabhi browser mein mat daalo.</span>
+            </div>
+
+            <!-- Logged-out auth form -->
+            <div id="sbAuthBox">
+              <div class="form-grid" style="margin-bottom:10px;">
+                <div class="form-group">
+                  <label>Email</label>
+                  <input type="email" class="input" id="sbEmail" placeholder="you@example.com" />
+                </div>
+                <div class="form-group">
+                  <label>Password</label>
+                  <input type="password" class="input" id="sbPassword" placeholder="Minimum 6 characters" />
+                </div>
+              </div>
+              <div class="row-flex">
+                <button class="btn btn-primary btn-sm" id="btnSbSignIn">Sign In</button>
+                <button class="btn btn-sm" id="btnSbSignUp">Create Account</button>
+              </div>
+            </div>
+
+            <!-- Logged-in sync controls -->
+            <div id="sbSyncBox" style="display:none;">
+              <p class="helper-note" style="margin-top:0;">Signed in as: <strong id="sbUserEmail"></strong></p>
+              <div class="row-flex">
+                <button class="btn btn-success btn-sm" id="btnSbSyncNow">🔄 Two-Way Sync Now</button>
+                <button class="btn btn-sm" id="btnSbPush">⬆ Push Local → Cloud</button>
+                <button class="btn btn-sm" id="btnSbPull">⬇ Pull Cloud → Local</button>
+                <button class="btn btn-danger btn-sm" id="btnSbSignOut">Sign Out</button>
+              </div>
+            </div>
+            <div class="helper-note" id="sbFeedback" style="margin-top:10px;"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="bnav-btn active" data-view="dashboard"><span>📊</span>Home</button>
+    <button class="bnav-btn" data-view="import"><span>⚡</span>Import</button>
+    <button class="bnav-btn" data-view="transactions"><span>📒</span>Hisab</button>
+    <button class="bnav-btn" data-view="cards"><span>💳</span>Cards</button>
+    <button class="bnav-btn" data-view="android"><span>🤖</span>Auto</button>
+    <button class="bnav-btn" data-view="settings"><span>⚙️</span>Set</button>
+  </nav>
+
+  <!-- Quick Add / Edit Transaction Modal -->
+  <div class="modal-backdrop" id="txnModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="txnModalTitle">Add Transaction</h3>
+        <button class="icon-btn" id="closeTxnModal" style="font-size:20px;">✕</button>
+      </div>
+      <form id="txnForm">
+        <input type="hidden" id="txId" />
+        <div class="form-group full" style="margin-bottom:12px;">
+          <label>⚡ Smart Auto-Fill from SMS / Notification (Optional)</label>
+          <div class="row-flex" style="flex-wrap:nowrap;">
+            <input type="text" class="input" id="txQuickSms" placeholder="Paste 1 Bank / PhonePe / GPay SMS here..." style="flex:1;min-width:0;" />
+            <button type="button" class="btn btn-sm" id="btnAutoFillModal">Fill</button>
+          </div>
+        </div>
+        <div class="form-group full" style="margin-bottom:12px;">
+          <label>Type</label>
+          <div class="type-pills">
+            <button type="button" class="type-pill active expense" data-type="expense">↘ Expense</button>
+            <button type="button" class="type-pill income" data-type="income">↗ Income</button>
+            <button type="button" class="type-pill cc_payment" data-type="cc_payment">💳 CC Bill</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Amount (₹) *</label>
+            <input type="number" class="input" id="txAmount" required min="0.01" step="0.01" placeholder="500" />
+          </div>
+          <div class="form-group">
+            <label>Date *</label>
+            <input type="date" class="input" id="txDate" required />
+          </div>
+          <div class="form-group">
+            <label>Payment Mode</label>
+            <select class="input" id="txMode"></select>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select class="input" id="txCategory"></select>
+          </div>
+          <div class="form-group full">
+            <label>Merchant / Description *</label>
+            <input type="text" class="input" id="txMerchant" required placeholder="Swiggy, Amazon, Salary..." />
+          </div>
+          <div class="form-group">
+            <label>Bank / Card Name</label>
+            <input type="text" class="input" id="txBank" placeholder="HDFC Bank" />
+          </div>
+          <div class="form-group">
+            <label>Last 4 Digits (Optional)</label>
+            <input type="text" class="input" id="txLast4" maxlength="4" placeholder="7712" />
+          </div>
+          <div class="form-group full">
+            <label>Note</label>
+            <input type="text" class="input" id="txNote" placeholder="Optional note..." />
+          </div>
+        </div>
+        <div class="row-flex" style="margin-top:16px;justify-content:flex-end;">
+          <button type="button" class="btn" id="cancelTxnModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Credit Card Modal -->
+  <div class="modal-backdrop" id="cardModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Add Credit Card</h3>
+        <button class="icon-btn" id="closeCardModal" style="font-size:20px;">✕</button>
+      </div>
+      <form id="cardForm">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Card Name *</label>
+            <input type="text" class="input" id="ccName" required placeholder="HDFC Millennia" />
+          </div>
+          <div class="form-group">
+            <label>Bank *</label>
+            <input type="text" class="input" id="ccBank" required placeholder="HDFC Bank" />
+          </div>
+          <div class="form-group">
+            <label>Last 4 Digits *</label>
+            <input type="text" class="input" id="ccLast4" required maxlength="4" pattern="\d{4}" placeholder="1234" />
+          </div>
+          <div class="form-group">
+            <label>Credit Limit (₹)</label>
+            <input type="number" class="input" id="ccLimit" value="100000" min="0" step="100" />
+          </div>
+          <div class="form-group">
+            <label>Opening Due (₹)</label>
+            <input type="number" class="input" id="ccOpeningDue" value="0" min="0" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>Bill Due Day (1–31)</label>
+            <input type="number" class="input" id="ccDueDay" value="25" min="1" max="31" />
+          </div>
+          <div class="form-group">
+            <label>Card Color</label>
+            <input type="color" class="input" id="ccColor" value="#6366f1" style="height:40px;padding:3px;" />
+          </div>
+        </div>
+        <div class="row-flex" style="margin-top:16px;justify-content:flex-end;">
+          <button type="button" class="btn" id="cancelCardModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script defer src="./i18n.js"></script>
+  <script defer src="./parser.js"></script>
+  <script defer src="./store.js"></script>
+  <script defer src="./supabase-sync.js"></script>
+  <script defer src="./charts.js"></script>
+  <script defer src="./app.js"></script>
+</body>
+</html>
