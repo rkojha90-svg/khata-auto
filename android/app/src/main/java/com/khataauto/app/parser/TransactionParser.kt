@@ -101,7 +101,7 @@ object TransactionParser {
         val amount = extractAmount(text)
         if (amount <= 0.0) return null
 
-        val hasTxnVerb = Regex("\\b(debited|credited|spent|paid|received|withdrawn|purchase|charged|sent|deducted|refund|cashback|salary|upi|neft|imps|rtgs|txn|trf)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        val hasTxnVerb = Regex("\\b(debited|auto[\\-\\s]?debit|nach|ecs|credited|spent|paid|received|withdrawn|purchase|charged|sent|deducted|refund|cashback|salary|upi|neft|imps|rtgs|txn|trf)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)
         if (!hasTxnVerb) return null
 
         val mode = detectMode("$sender $text")

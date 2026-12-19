@@ -433,7 +433,7 @@
           amount: ln.emi,
           mode: 'Bank Transfer',
           category: 'Loan & EMI',
-          merchant: `${ln.name} EMI`,
+          merchant: /\bemi\b/i.test(ln.name) ? ln.name : `${ln.name} EMI`,
           bank: ln.lender,
           accountLast4: ln.accountLast4 || '',
           loanId: ln.id

@@ -371,7 +371,7 @@
     const amount = extractAmount(text);
     if (!amount) return { parsed: false, reason: 'No amount detected' };
 
-    const hasTxnVerb = /\b(?:debited|credited|spent|paid|received|withdrawn|purchase|charged|sent|deducted|refund|cashback|salary|pos|upi|neft|imps|rtgs|txn|transaction|trf)\b/i.test(text);
+    const hasTxnVerb = /\b(?:debited|auto[\-\s]?debit|nach|ecs|credited|spent|paid|received|withdrawn|purchase|charged|sent|deducted|refund|cashback|salary|pos|upi|neft|imps|rtgs|txn|transaction|trf)\b/i.test(text);
     if (!hasTxnVerb) return { parsed: false, reason: 'Not a transaction alert' };
 
     const mode = detectMode(text, opts.sender);
