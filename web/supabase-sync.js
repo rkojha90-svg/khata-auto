@@ -9,19 +9,21 @@
 
   const CONFIG_KEY = 'khataauto_supabase_cfg_v1';
   const SESSION_KEY = 'khataauto_supabase_session_v1';
+  const DEFAULT_URL = 'https://cbgasdkqovsbqutojwoz.supabase.co';
+  const DEFAULT_PUBLISHABLE_KEY = 'sb_publishable_B563bY8VkkrTj2zqUlb52A_HQDS3e97';
 
   function loadConfig() {
     try {
       const raw = localStorage.getItem(CONFIG_KEY);
-      if (!raw) return { url: '', publishableKey: '', autoSync: false };
+      if (!raw) return { url: DEFAULT_URL, publishableKey: DEFAULT_PUBLISHABLE_KEY, autoSync: false };
       const parsed = JSON.parse(raw);
       return {
-        url: normalizeUrl(parsed.url || ''),
-        publishableKey: String(parsed.publishableKey || '').trim(),
+        url: normalizeUrl(parsed.url || DEFAULT_URL),
+        publishableKey: String(parsed.publishableKey || DEFAULT_PUBLISHABLE_KEY).trim(),
         autoSync: Boolean(parsed.autoSync)
       };
     } catch (_) {
-      return { url: '', publishableKey: '', autoSync: false };
+      return { url: DEFAULT_URL, publishableKey: DEFAULT_PUBLISHABLE_KEY, autoSync: false };
     }
   }
 

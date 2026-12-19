@@ -19,6 +19,8 @@ object SupabaseSync {
     private const val K_TOKEN = "sb_access_token"
     private const val K_EMAIL = "sb_email"
     private const val K_USER_ID = "sb_user_id"
+    private const val DEFAULT_URL = "https://cbgasdkqovsbqutojwoz.supabase.co"
+    private const val DEFAULT_PUBLISHABLE_KEY = "sb_publishable_B563bY8VkkrTj2zqUlb52A_HQDS3e97"
 
     data class Config(val url: String, val publishableKey: String, val email: String, val isSignedIn: Boolean)
 
@@ -26,8 +28,8 @@ object SupabaseSync {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val token = p.getString(K_TOKEN, "").orEmpty()
         return Config(
-            url = p.getString(K_URL, "").orEmpty(),
-            publishableKey = p.getString(K_KEY, "").orEmpty(),
+            url = p.getString(K_URL, "").orEmpty().ifBlank { DEFAULT_URL },
+            publishableKey = p.getString(K_KEY, "").orEmpty().ifBlank { DEFAULT_PUBLISHABLE_KEY },
             email = p.getString(K_EMAIL, "").orEmpty(),
             isSignedIn = token.isNotBlank()
         )

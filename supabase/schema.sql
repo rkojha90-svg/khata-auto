@@ -15,7 +15,7 @@ create table if not exists public.khata_settings (
 -- 2. Credit Cards Table
 create table if not exists public.khata_cards (
   id text not null,
-  user_id uuid not null default (select auth.uid()) references auth.users(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   name text not null,
   bank text not null default '',
   last4 text not null check (char_length(last4) = 4),
@@ -30,7 +30,7 @@ create table if not exists public.khata_cards (
 -- 3. Transactions Table (with unique per-user signature for bulletproof dedup)
 create table if not exists public.khata_transactions (
   id text not null,
-  user_id uuid not null default (select auth.uid()) references auth.users(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   date date not null,
   time text not null default '12:00',
   type text not null check (type in ('income', 'expense', 'cc_payment')),
