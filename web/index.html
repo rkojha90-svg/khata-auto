@@ -26,6 +26,7 @@
         <button class="nav-btn" data-view="import"><span class="nav-ico">⚡</span><span data-i18n="navImport">Auto Import</span></button>
         <button class="nav-btn" data-view="transactions"><span class="nav-ico">📒</span><span data-i18n="navTransactions">Hisab</span></button>
         <button class="nav-btn" data-view="cards"><span class="nav-ico">💳</span><span data-i18n="navCards">Cards</span></button>
+        <button class="nav-btn" data-view="loans"><span class="nav-ico">🏦</span><span data-i18n="navLoans">Loans / EMI</span></button>
         <button class="nav-btn" data-view="android"><span class="nav-ico">🤖</span><span data-i18n="navAndroid">Android Auto</span></button>
         <button class="nav-btn" data-view="settings"><span class="nav-ico">⚙️</span><span data-i18n="navSettings">Settings</span></button>
       </nav>
@@ -249,6 +250,46 @@
           <div class="cc-grid" id="cardsGrid"></div>
         </section>
 
+        <!-- LOANS & EMI -->
+        <section class="view" id="view-loans">
+          <div class="kpi-grid">
+            <div class="kpi-card expense">
+              <div class="kpi-label"><span>Monthly EMI Total</span><span>📅</span></div>
+              <div class="kpi-value" id="loanKpiMonthly">₹0</div>
+              <div class="kpi-sub">Active EMIs per month</div>
+            </div>
+            <div class="kpi-card cards">
+              <div class="kpi-label"><span>Remaining Balance</span><span>🏦</span></div>
+              <div class="kpi-value" id="loanKpiRemaining">₹0</div>
+              <div class="kpi-sub">Estimated principal left</div>
+            </div>
+            <div class="kpi-card balance">
+              <div class="kpi-label"><span>Active Loans</span><span>📋</span></div>
+              <div class="kpi-value" id="loanKpiCount">0</div>
+              <div class="kpi-sub" id="loanKpiClosedSub">0 closed loans</div>
+            </div>
+            <div class="kpi-card income">
+              <div class="kpi-label"><span>Total Interest</span><span>%</span></div>
+              <div class="kpi-value" id="loanKpiInterest">₹0</div>
+              <div class="kpi-sub" id="loanKpiNextDue">Next Due: —</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header" style="margin-bottom:4px;">
+              <div>
+                <h3 class="card-title" style="font-size:18px;">Loans &amp; EMI Tracker</h3>
+                <p class="helper-note" style="margin:2px 0 0;">Home, Car, Personal, Gold, Bike, Bajaj Finserv / No-Cost EMI — sab track karo aur 1-click <strong>Pay EMI</strong> se auto-update karo!</p>
+              </div>
+              <div class="row-flex">
+                <button class="btn btn-sm" id="btnLoadDemoLoans">✨ Demo Loans</button>
+                <button class="btn btn-primary btn-sm" id="btnAddLoan">+ Add Loan / EMI</button>
+              </div>
+            </div>
+          </div>
+          <div class="cc-grid" id="loansGrid"></div>
+        </section>
+
         <!-- ANDROID AUTO-READER -->
         <section class="view" id="view-android">
           <div class="card" style="margin-bottom:16px;">
@@ -391,7 +432,7 @@
     <button class="bnav-btn" data-view="import"><span>⚡</span>Import</button>
     <button class="bnav-btn" data-view="transactions"><span>📒</span>Hisab</button>
     <button class="bnav-btn" data-view="cards"><span>💳</span>Cards</button>
-    <button class="bnav-btn" data-view="android"><span>🤖</span>Auto</button>
+    <button class="bnav-btn" data-view="loans"><span>🏦</span>EMI</button>
     <button class="bnav-btn" data-view="settings"><span>⚙️</span>Set</button>
   </nav>
 
@@ -404,6 +445,7 @@
       </div>
       <form id="txnForm">
         <input type="hidden" id="txId" />
+        <input type="hidden" id="txLoanId" />
         <div class="form-group full" style="margin-bottom:12px;">
           <label>⚡ Smart Auto-Fill from SMS / Notification (Optional)</label>
           <div class="row-flex" style="flex-wrap:nowrap;">
@@ -502,6 +544,80 @@
         <div class="row-flex" style="margin-top:16px;justify-content:flex-end;">
           <button type="button" class="btn" id="cancelCardModal">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Loan & EMI Modal -->
+  <div class="modal-backdrop" id="loanModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="loanModalTitle">Add Loan / EMI</h3>
+        <button class="icon-btn" id="closeLoanModal" style="font-size:20px;">✕</button>
+      </div>
+      <form id="loanForm">
+        <input type="hidden" id="lnId" />
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Loan / EMI Name *</label>
+            <input type="text" class="input" id="lnName" required placeholder="Home Loan / iPhone No-Cost EMI" />
+          </div>
+          <div class="form-group">
+            <label>Loan Type</label>
+            <select class="input" id="lnType">
+              <option value="Home Loan">Home Loan</option>
+              <option value="Personal Loan">Personal Loan</option>
+              <option value="Car Loan">Car Loan</option>
+              <option value="Bike Loan">Bike Loan</option>
+              <option value="Consumer EMI">Consumer / No-Cost EMI</option>
+              <option value="Credit Card EMI">Credit Card EMI</option>
+              <option value="Gold Loan">Gold Loan</option>
+              <option value="Education Loan">Education Loan</option>
+              <option value="Business Loan">Business Loan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Bank / Lender *</label>
+            <input type="text" class="input" id="lnLender" required placeholder="SBI / HDFC / Bajaj Finserv" />
+          </div>
+          <div class="form-group">
+            <label>Principal Amount (₹) *</label>
+            <input type="number" class="input" id="lnPrincipal" required min="100" step="1" placeholder="250000" />
+          </div>
+          <div class="form-group">
+            <label>Interest Rate (% p.a.)</label>
+            <input type="number" class="input" id="lnRate" value="10.5" min="0" max="60" step="0.05" />
+          </div>
+          <div class="form-group">
+            <label>Tenure (Months) *</label>
+            <input type="number" class="input" id="lnTenure" required min="1" max="480" value="24" />
+          </div>
+          <div class="form-group">
+            <label>Monthly EMI (₹) — Auto Calc</label>
+            <input type="number" class="input" id="lnEmi" min="1" step="0.01" placeholder="Auto calculated" />
+          </div>
+          <div class="form-group">
+            <label>EMIs Already Paid</label>
+            <input type="number" class="input" id="lnPaid" value="0" min="0" max="480" />
+          </div>
+          <div class="form-group">
+            <label>Due Day (1–31)</label>
+            <input type="number" class="input" id="lnDueDay" value="5" min="1" max="31" />
+          </div>
+          <div class="form-group">
+            <label>Loan A/c Last 4</label>
+            <input type="text" class="input" id="lnLast4" maxlength="4" placeholder="6641" />
+          </div>
+          <div class="form-group">
+            <label>Color</label>
+            <input type="color" class="input" id="lnColor" value="#3b82f6" style="height:40px;padding:3px;" />
+          </div>
+        </div>
+        <div class="helper-note" id="lnCalcHint" style="margin-top:10px;"></div>
+        <div class="row-flex" style="margin-top:16px;justify-content:flex-end;">
+          <button type="button" class="btn" id="cancelLoanModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Loan / EMI</button>
         </div>
       </form>
     </div>

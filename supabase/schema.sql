@@ -66,6 +66,29 @@ create index if not exists idx_khata_txns_user_type
 create index if not exists idx_khata_cards_user_last4
   on public.khata_cards (user_id, last4);
 
+-- 4. Loans & EMI Table
+create table if not exists public.khata_loans (
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name text not null,
+  loan_type text not null default 'Personal Loan',
+  lender text not null default '',
+  account_last4 text not null default '',
+  principal numeric(14,2) not null default 0 check (principal >= 0),
+  interest_rate numeric(6,3) not null default 0 check (interest_rate >= 0),
+  tenure_months integer not null default 12 check (tenure_months >= 1),
+  emi_amount numeric(14,2) not null default 0 check (emi_amount >= 0),
+  paid_emis integer not null default 0 check (paid_emis >= 0),
+  due_day smallint not null default 5 check (due_day between 1 and 31),
+  start_date date not null default current_date,
+  color text not null default '#3b82f6',
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+create index if not exists idx_khata_loans_user_due
+  on public.khata_loans (user_id, due_day);
+
 -- Auto-update updated_at trigger (SECURITY INVOKER, safe)
 create or replace function public.khata_set_updated_at()
 returns trigger
@@ -94,19 +117,40 @@ create trigger trg_khata_txns_updated_at
   before update on public.khata_transactions
   for each row execute function public.khata_set_updated_at();
 
+drop trigger if exists trg_khata_loans_updated_at on public.khata_loans;
+create trigger trg_khata_loans_updated_at
+  before update on public.khata_loans
+  for each row execute function public.khata_set_updated_at();
+
 -- Explicit least-privilege grants (Data API exposure)
 revoke all on public.khata_settings from anon;
 revoke all on public.khata_cards from anon;
 revoke all on public.khata_transactions from anon;
+revoke all on public.khata_loans from anon;
 
 grant select, insert, update, delete on public.khata_settings to authenticated;
 grant select, insert, update, delete on public.khata_cards to authenticated;
 grant select, insert, update, delete on public.khata_transactions to authenticated;
+grant select, insert, update, delete on public.khata_loans to authenticated;
 
 -- Enable Row Level Security (RLS) on ALL tables
 alter table public.khata_settings enable row level security;
 alter table public.khata_cards enable row level security;
 alter table public.khata_transactions enable row level security;
+alter table public.khata_loans enable row level security;
+
+drop policy if exists "khata_loans_select_own" on public.khata_loans;
+create policy "khata_loans_select_own" on public.khata_loans
+  for select to authenticated using ( (select auth.uid()) = user_id );
+drop policy if exists "khata_loans_insert_own" on public.khata_loans;
+create policy "khata_loans_insert_own" on public.khata_loans
+  for insert to authenticated with check ( (select auth.uid()) = user_id );
+drop policy if exists "khata_loans_update_own" on public.khata_loans;
+create policy "khata_loans_update_own" on public.khata_loans
+  for update to authenticated using ( (select auth.uid()) = user_id ) with check ( (select auth.uid()) = user_id );
+drop policy if exists "khata_loans_delete_own" on public.khata_loans;
+create policy "khata_loans_delete_own" on public.khata_loans
+  for delete to authenticated using ( (select auth.uid()) = user_id );
 
 -- RLS Policies: khata_settings (strictly own row only)
 drop policy if exists "khata_settings_select_own" on public.khata_settings;

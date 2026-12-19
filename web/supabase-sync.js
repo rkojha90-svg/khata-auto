@@ -247,6 +247,43 @@
     };
   }
 
+  function loanToRow(loan, userId) {
+    return {
+      id: loan.id,
+      user_id: userId,
+      name: loan.name,
+      loan_type: loan.loanType || 'Personal Loan',
+      lender: loan.lender || '',
+      account_last4: loan.accountLast4 || '',
+      principal: Number(loan.principal) || 0,
+      interest_rate: Number(loan.interestRate) || 0,
+      tenure_months: parseInt(loan.tenureMonths, 10) || 12,
+      emi_amount: Number(loan.emiAmount) || 0,
+      paid_emis: parseInt(loan.paidEmis, 10) || 0,
+      due_day: parseInt(loan.dueDay, 10) || 5,
+      start_date: loan.startDate || new Date().toISOString().slice(0, 10),
+      color: loan.color || '#6366f1'
+    };
+  }
+
+  function rowToLoan(row) {
+    return {
+      id: row.id,
+      name: row.name,
+      loanType: row.loan_type || 'Personal Loan',
+      lender: row.lender || '',
+      accountLast4: row.account_last4 || '',
+      principal: Number(row.principal) || 0,
+      interestRate: Number(row.interest_rate) || 0,
+      tenureMonths: Number(row.tenure_months) || 12,
+      emiAmount: Number(row.emi_amount) || 0,
+      paidEmis: Number(row.paid_emis) || 0,
+      dueDay: Number(row.due_day) || 5,
+      startDate: row.start_date || '',
+      color: row.color || '#6366f1'
+    };
+  }
+
   async function pushLocalToCloud(state) {
     const session = await ensureFreshSession();
     const userId = session.user.id;
@@ -274,6 +311,15 @@
       });
     }
 
+    // 2b. Loans / EMIs upsert
+    if (Array.isArray(state.loans) && state.loans.length > 0) {
+      await apiFetch('/rest/v1/khata_loans?on_conflict=user_id,id', {
+        method: 'POST',
+        headers: Object.assign({}, authHeader, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify(state.loans.map((l) => loanToRow(l, userId)))
+      });
+    }
+
     // 3. Transactions upsert (ignore duplicates by user_id,signature)
     if (state.transactions.length > 0) {
       const chunkSize = 200;
@@ -294,9 +340,10 @@
     const session = await ensureFreshSession();
     const authHeader = { Authorization: `Bearer ${session.access_token}` };
 
-    const [settingsRows, cardRows, txnRows] = await Promise.all([
+    const [settingsRows, cardRows, loanRows, txnRows] = await Promise.all([
       apiFetch('/rest/v1/khata_settings?select=*&limit=1', { method: 'GET', headers: authHeader }),
       apiFetch('/rest/v1/khata_cards?select=*&order=last4.asc', { method: 'GET', headers: authHeader }),
+      apiFetch('/rest/v1/khata_loans?select=*&order=due_day.asc', { method: 'GET', headers: authHeader }).catch(() => []),
       apiFetch('/rest/v1/khata_transactions?select=*&order=date.desc,created_at.desc&limit=5000', { method: 'GET', headers: authHeader })
     ]);
 
@@ -311,6 +358,12 @@
       const localCardMap = new Map(state.cards.map((c) => [c.id, c]));
       cardRows.forEach((row) => localCardMap.set(row.id, rowToCard(row)));
       state.cards = Array.from(localCardMap.values());
+    }
+
+    if (Array.isArray(loanRows) && loanRows.length > 0) {
+      const localLoanMap = new Map((state.loans || []).map((l) => [l.id, l]));
+      loanRows.forEach((row) => localLoanMap.set(row.id, rowToLoan(row)));
+      state.loans = Array.from(localLoanMap.values());
     }
 
     const incomingTxns = Array.isArray(txnRows) ? txnRows.map(rowToTx) : [];

@@ -51,11 +51,28 @@
     { name: 'Tata Neu', re: /\btata\s*neu\b/i },
     { name: 'CRED', re: /\bcred\b/i },
     { name: 'LazyPay', re: /\blazypay\b/i },
-    { name: 'Simpl', re: /\bsimpl\b/i }
+    { name: 'Simpl', re: /\bsimpl\b/i },
+    { name: 'Bajaj Finserv', re: /\bbajaj\s*finserv|\bbfl\b|\bbajaj\s*finance\b/i },
+    { name: 'Tata Capital', re: /\btata\s*capital\b/i },
+    { name: 'HDB Financial', re: /\bhdb\s*fin|\bhdbfin\b/i },
+    { name: 'L&T Finance', re: /\bl&t\s*fin|\bltfs\b/i },
+    { name: 'Shriram Finance', re: /\bshriram\b/i },
+    { name: 'Cholamandalam', re: /\bcholamandalam|\bchola\s*fin\b/i },
+    { name: 'Muthoot Finance', re: /\bmuthoot\b/i },
+    { name: 'Manappuram', re: /\bmanappuram\b/i },
+    { name: 'KreditBee', re: /\bkreditbee\b/i },
+    { name: 'Navi', re: /\bnavi\s*(?:finserv|loan|emi)\b/i },
+    { name: 'MoneyView', re: /\bmoneyview\b/i },
+    { name: 'Fibe', re: /\bfibe\b|\bearlysalary\b/i },
+    { name: 'CASHe', re: /\bcashe\b/i },
+    { name: 'Kissht', re: /\bkissht\b/i },
+    { name: 'Home Credit', re: /\bhome\s*credit\b/i },
+    { name: 'Aditya Birla Finance', re: /\baditya\s*birla\b|\babfl\b/i }
   ];
 
   const CATEGORY_RULES = [
     { cat: 'CC Bill Payment', re: /\b(?:credit card bill|cc bill|card payment|cred club|billdesk.*card|paid towards.*card|payment received.*card)\b/i },
+    { cat: 'Loan & EMI', re: /\b(?:emi|home\s*loan|car\s*loan|auto\s*loan|personal\s*loan|gold\s*loan|bike\s*loan|education\s*loan|business\s*loan|loan\s*a\/c|loan\s*account|loan\s*repayment|nach|ecs\s*debit|auto\s*debit.*loan|bajaj\s*finserv|bajaj\s*finance|tata\s*capital|hdbfin|hdb\s*fin|muthoot|manappuram|kreditbee|moneyview|fibe|cashe|kissht|smartemi|no\s*cost\s*emi|installment|instalment|shriram|cholamandalam|l&t\s*fin|home\s*credit|navi\s*finserv)\b/i },
     { cat: 'Salary', re: /\b(?:salary|sal credit|payroll|stipend|wages|neft.*salary|imps.*sal)\b/i },
     { cat: 'Refund / Cashback', re: /\b(?:refund|cashback|reversal|reversed|reward credit)\b/i },
     { cat: 'Food & Dining', re: /\b(?:swiggy|zomato|dominos|domino's|mcdonald|kfc|burger king|starbucks|cafe|coffee|restaurant|dining|biryani|pizza|chai|bakery|eats)\b/i },
@@ -67,7 +84,7 @@
     { cat: 'Rent & Housing', re: /\b(?:rent|nobroker|brokerage|maintenance|society|house help|maid|cook)\b/i },
     { cat: 'Entertainment', re: /\b(?:netflix|hotstar|prime video|spotify|youtube|bookmyshow|pvr|inox|cinema|movie|game|steam|playstation|sonyliv|zee5)\b/i },
     { cat: 'Medical & Health', re: /\b(?:apollo|pharmeasy|1mg|tata 1mg|netmeds|medplus|hospital|clinic|doctor|pharmacy|chemist|diagnostic|lab|health|cult\.fit|gym)\b/i },
-    { cat: 'Investment & EMI', re: /\b(?:zerodha|groww|upstox|sip|mutual fund|ppf|nps|rd\b|fd\b|emi|loan|insurance|lic|policybazaar|hdbfin|bajaj finserv)\b/i },
+    { cat: 'Investment & EMI', re: /\b(?:zerodha|groww|upstox|sip|mutual fund|ppf|nps|rd\b|fd\b|insurance|lic|policybazaar)\b/i },
     { cat: 'ATM / Cash', re: /\b(?:atm|cash wdl|cash withdrawal|self withdrawal)\b/i },
     { cat: 'Transfer', re: /\b(?:neft|rtgs|imps|self transfer|own account)\b/i }
   ];
@@ -94,6 +111,7 @@
     'Rent & Housing',
     'Entertainment',
     'Medical & Health',
+    'Loan & EMI',
     'Investment & EMI',
     'ATM / Cash',
     'CC Bill Payment',
@@ -262,7 +280,11 @@
       if (/\bcred\b/i.test(text)) return 'CRED (Credit Card Bill)';
       return 'Credit Card Bill Payment';
     }
-    // Prefer "at <MERCHANT>" when preceded by "from <CARD/BANK>"
+    // "debited towards EMI / Loan" -> clean label
+    if (/\b(?:emi|loan\s*repayment|nach|ecs\s*debit)\b/i.test(text) && type === 'expense') {
+      const bankHit = detectBank(text, '');
+      if (bankHit && /\b(?:emi|loan)\b/i.test(text)) return `${bankHit} Loan EMI`;
+    }
     const atMatch = text.match(/\bat\s+([A-Za-z0-9][A-Za-z0-9 &'.\-_*]{1,36}?)(?=\s+(?:on|via|ref|utr|upi|avl|avbl|bal|not you|if not|call|using|with|\d{2}[\/\-]|rs\.?|inr|₹|[.,;]|$))/i);
     const patterns = [
       ...(atMatch ? [null] : []),

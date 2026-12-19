@@ -51,6 +51,7 @@
       'Rent & Housing': '🏠',
       'Entertainment': '🎬',
       'Medical & Health': '💊',
+      'Loan & EMI': '🏦',
       'Investment & EMI': '📈',
       'ATM / Cash': '🏧',
       'CC Bill Payment': '💳',
@@ -95,6 +96,7 @@
       import: 'navImport',
       transactions: 'navTransactions',
       cards: 'navCards',
+      loans: 'navLoans',
       android: 'navAndroid',
       settings: 'navSettings'
     };
@@ -359,11 +361,162 @@
     }
   }
 
+  function renderLoans() {
+    const loans = Store.computeLoanStats(state);
+    const activeLoans = loans.filter((l) => !l.isClosed);
+    const monthlyTotal = activeLoans.reduce((s, l) => s + l.emi, 0);
+    const remainingTotal = activeLoans.reduce((s, l) => s + l.remainingPrincipal, 0);
+    const totalInterest = activeLoans.reduce((s, l) => s + l.totalInterest, 0);
+    const today = new Date().getDate();
+    const nextLoan = activeLoans.slice().sort((a, b) => {
+      const da = ((a.dueDay || 5) - today + 31) % 31;
+      const db = ((b.dueDay || 5) - today + 31) % 31;
+      return da - db;
+    })[0];
+
+    $('loanKpiMonthly').textContent = fmtINR(monthlyTotal);
+    $('loanKpiRemaining').textContent = fmtINR(remainingTotal);
+    $('loanKpiCount').textContent = activeLoans.length;
+    $('loanKpiClosedSub').textContent = `${loans.length - activeLoans.length} closed loans`;
+    $('loanKpiInterest').textContent = fmtINR(totalInterest);
+    $('loanKpiNextDue').textContent = nextLoan ? `Next: ${nextLoan.name} (Day ${nextLoan.dueDay})` : 'Next Due: —';
+
+    const grid = $('loansGrid');
+    if (!loans.length) {
+      grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;">
+        <div class="empty-ico">🏦</div>
+        <h3>Abhi koi Loan / EMI add nahi hai</h3>
+        <p>Apna Home, Car, Personal, Gold ya Bajaj Finserv No-Cost EMI add karo — ya <strong>Demo Loans</strong> click karke dekho!</p>
+        <div class="row-flex" style="justify-content:center;">
+          <button class="btn" id="emptyDemoLoansBtn">✨ Demo Loans</button>
+          <button class="btn btn-primary" id="emptyAddLoanBtn">+ Add Loan / EMI</button>
+        </div>
+      </div>`;
+      $('emptyDemoLoansBtn').onclick = loadDemoLoans;
+      $('emptyAddLoanBtn').onclick = () => openLoanModal(null);
+      return;
+    }
+
+    grid.innerHTML = loans.map((l) => {
+      const grad = `linear-gradient(135deg, ${l.color || '#3b82f6'}, #0f172a)`;
+      return `<div class="cc-visual" style="background:${grad}">
+        <div class="cc-top">
+          <div>
+            <div class="cc-bank">${esc(l.lender)} • ${esc(l.loanType)}</div>
+            <div class="cc-name">${esc(l.name)}</div>
+          </div>
+          <span style="font-size:20px;">${l.isClosed ? '✅' : '🏦'}</span>
+        </div>
+        <div class="cc-num">${l.accountLast4 ? `A/c •••• ${esc(l.accountLast4)}` : `${l.interestRate}% p.a.`}</div>
+        <div class="cc-stats-row">
+          <div>Monthly EMI<strong>${fmtINR(l.emi)}</strong></div>
+          <div style="text-align:right;">Remaining<strong>${fmtINR(l.remainingPrincipal)}</strong></div>
+        </div>
+        <div class="cc-bar"><div style="width:${l.progressPct}%"></div></div>
+        <div class="cc-footer" style="flex-wrap:wrap;gap:6px;">
+          <span>${l.paidEmis}/${l.tenureMonths} EMIs • ${l.isClosed ? 'Closed!' : `Due Day ${l.dueDay}`}</span>
+          <div style="display:flex;gap:5px;">
+            ${l.isClosed ? '' : `<button data-pay-loan="${esc(l.id)}">Pay EMI</button>`}
+            <button data-edit-loan="${esc(l.id)}" title="Edit">✎</button>
+            <button data-del-loan="${esc(l.id)}" title="Delete">✕</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-pay-loan]').forEach((btn) => {
+      btn.onclick = () => {
+        const ln = loans.find((x) => x.id === btn.dataset.payLoan);
+        if (!ln) return;
+        openTxnModal(null, {
+          type: 'expense',
+          amount: ln.emi,
+          mode: 'Bank Transfer',
+          category: 'Loan & EMI',
+          merchant: `${ln.name} EMI`,
+          bank: ln.lender,
+          accountLast4: ln.accountLast4 || '',
+          loanId: ln.id
+        });
+      };
+    });
+    grid.querySelectorAll('[data-edit-loan]').forEach((btn) => {
+      btn.onclick = () => openLoanModal(btn.dataset.editLoan);
+    });
+    grid.querySelectorAll('[data-del-loan]').forEach((btn) => {
+      btn.onclick = () => {
+        if (!confirm('Remove this loan / EMI?')) return;
+        state.loans = (state.loans || []).filter((l) => l.id !== btn.dataset.delLoan);
+        Store.saveState(state);
+        renderLoans();
+        showToast('Loan removed');
+      };
+    });
+  }
+
+  function loadDemoLoans() {
+    if (!Array.isArray(state.loans)) state.loans = [];
+    const existingIds = new Set(state.loans.map((l) => l.id));
+    let added = 0;
+    Store.createSampleLoans().forEach((ln) => {
+      if (!existingIds.has(ln.id)) {
+        state.loans.push(ln);
+        added++;
+      }
+    });
+    Store.saveState(state);
+    renderLoans();
+    showToast(added > 0 ? `Added ${added} sample loans / EMIs!` : 'Demo loans already added');
+  }
+
+  function updateLoanCalcHint() {
+    const P = Number($('lnPrincipal').value) || 0;
+    const r = Number($('lnRate').value) || 0;
+    const n = parseInt($('lnTenure').value, 10) || 1;
+    const emi = Store.computeEmi(P, r, n);
+    if (emi > 0) {
+      const totalInt = Math.max(0, Math.round(emi * n - P));
+      $('lnCalcHint').textContent = `Auto EMI: ${fmtINR(emi)}/mo • Total Interest: ${fmtINR(totalInt)} • Total Payable: ${fmtINR(Math.round(emi * n))}`;
+      if (!$('lnEmi').dataset.manual) $('lnEmi').value = emi;
+    } else {
+      $('lnCalcHint').textContent = '';
+    }
+  }
+
+  function openLoanModal(editId) {
+    $('loanForm').reset();
+    $('lnId').value = '';
+    delete $('lnEmi').dataset.manual;
+    if (editId) {
+      const ln = (state.loans || []).find((x) => x.id === editId);
+      if (!ln) return;
+      $('loanModalTitle').textContent = 'Edit Loan / EMI';
+      $('lnId').value = ln.id;
+      $('lnName').value = ln.name;
+      $('lnType').value = ln.loanType || 'Personal Loan';
+      $('lnLender').value = ln.lender || '';
+      $('lnPrincipal').value = ln.principal;
+      $('lnRate').value = ln.interestRate;
+      $('lnTenure').value = ln.tenureMonths;
+      $('lnEmi').value = ln.emiAmount || '';
+      $('lnEmi').dataset.manual = '1';
+      $('lnPaid').value = ln.paidEmis || 0;
+      $('lnDueDay').value = ln.dueDay || 5;
+      $('lnLast4').value = ln.accountLast4 || '';
+      $('lnColor').value = ln.color || '#3b82f6';
+    } else {
+      $('loanModalTitle').textContent = 'Add Loan / EMI';
+    }
+    updateLoanCalcHint();
+    $('loanModal').classList.add('open');
+  }
+
   function renderAll() {
     populateMonthFilter();
     renderDashboard();
     renderTransactions();
     renderCards();
+    renderLoans();
     renderSettings();
   }
 
@@ -438,6 +591,7 @@
     const form = $('txnForm');
     form.reset();
     $('txId').value = '';
+    $('txLoanId').value = '';
     $('txDate').value = new Date().toISOString().slice(0, 10);
 
     if (editId) {
@@ -445,6 +599,7 @@
       if (!tx) return;
       $('txnModalTitle').textContent = 'Edit Transaction';
       $('txId').value = tx.id;
+      $('txLoanId').value = tx.loanId || '';
       setModalType(tx.type);
       $('txAmount').value = tx.amount;
       $('txDate').value = tx.date;
@@ -457,6 +612,7 @@
     } else {
       $('txnModalTitle').textContent = 'Add Transaction';
       const p = prefill || {};
+      $('txLoanId').value = p.loanId || '';
       setModalType(p.type || 'expense');
       if (p.amount !== undefined) $('txAmount').value = p.amount;
       $('txMode').value = p.mode || 'PhonePe';
@@ -681,6 +837,7 @@
         bank: $('txBank').value.trim(),
         accountLast4: $('txLast4').value.trim(),
         ref: '',
+        loanId: $('txLoanId').value || '',
         note: $('txNote').value.trim(),
         source: 'manual',
         createdAt: new Date().toISOString()
@@ -703,6 +860,52 @@
       }
       $('txnModal').classList.remove('open');
       renderAll();
+    };
+
+    // Loan Modal
+    $('btnAddLoan').onclick = () => openLoanModal(null);
+    $('btnLoadDemoLoans').onclick = loadDemoLoans;
+    $('closeLoanModal').onclick = () => $('loanModal').classList.remove('open');
+    $('cancelLoanModal').onclick = () => $('loanModal').classList.remove('open');
+    ['lnPrincipal', 'lnRate', 'lnTenure'].forEach((id) => {
+      $(id).addEventListener('input', updateLoanCalcHint);
+    });
+    $('lnEmi').addEventListener('input', () => { $('lnEmi').dataset.manual = '1'; });
+    $('loanForm').onsubmit = (e) => {
+      e.preventDefault();
+      if (!Array.isArray(state.loans)) state.loans = [];
+      const id = $('lnId').value;
+      const principal = Number($('lnPrincipal').value) || 0;
+      const rate = Number($('lnRate').value) || 0;
+      const tenure = Math.max(1, parseInt($('lnTenure').value, 10) || 12);
+      const emiVal = Number($('lnEmi').value) > 0 ? Number($('lnEmi').value) : Store.computeEmi(principal, rate, tenure);
+
+      const obj = {
+        id: id || `ln_${Date.now()}`,
+        name: $('lnName').value.trim(),
+        loanType: $('lnType').value,
+        lender: $('lnLender').value.trim(),
+        accountLast4: $('lnLast4').value.trim(),
+        principal,
+        interestRate: rate,
+        tenureMonths: tenure,
+        emiAmount: emiVal,
+        paidEmis: Math.max(0, parseInt($('lnPaid').value, 10) || 0),
+        dueDay: Math.min(31, Math.max(1, parseInt($('lnDueDay').value, 10) || 5)),
+        startDate: new Date().toISOString().slice(0, 10),
+        color: $('lnColor').value || '#3b82f6'
+      };
+      if (id) {
+        const idx = state.loans.findIndex((x) => x.id === id);
+        if (idx >= 0) state.loans[idx] = obj;
+        showToast('Loan updated!');
+      } else {
+        state.loans.push(obj);
+        showToast('Loan / EMI added!');
+      }
+      Store.saveState(state);
+      $('loanModal').classList.remove('open');
+      renderLoans();
     };
 
     // Card Modal
@@ -870,7 +1073,7 @@
     };
 
     // Backdrop click close
-    ['txnModal', 'cardModal'].forEach((id) => {
+    ['txnModal', 'cardModal', 'loanModal'].forEach((id) => {
       $(id).addEventListener('click', (e) => {
         if (e.target.id === id) $(id).classList.remove('open');
       });

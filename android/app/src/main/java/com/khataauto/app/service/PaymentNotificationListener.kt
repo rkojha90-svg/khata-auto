@@ -31,7 +31,12 @@ class PaymentNotificationListener : NotificationListenerService() {
         "com.epifi.paisa", // Fi Money
         "com.idfcfirstbank.optimus", // IDFC First
         "com.tatadigital.tcp", // Tata Neu
-        "in.gokiwi.kiwitpap" // Kiwi
+        "in.gokiwi.kiwitpap", // Kiwi
+        "com.bajajfinserv.consumer", // Bajaj Finserv
+        "com.whizdm.moneyview.loans", // MoneyView
+        "com.kreditbee.android", // KreditBee
+        "com.muthootfinance.muthoot", // Muthoot Finance
+        "com.earlysalary.android" // Fibe / EarlySalary
     )
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {

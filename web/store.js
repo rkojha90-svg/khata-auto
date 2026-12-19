@@ -24,6 +24,10 @@ Rs.450.00 credited to your A/c XX4821 on 15-12-2026. Refund from Amazon India. R
 
 Paid Rs.18,000.00 to Ramesh Landlord via PhonePe UPI (@ibl) for Rent on 16-12-2026. UPI Ref 435012938475.
 
+Auto-debit of Rs.8,450.00 towards HDFC Bank Personal Loan EMI A/c XX6641 via NACH on 10-12-2026. Ref 991122334455.
+
+Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2026. Ref 882233445566.
+
 482910 is your OTP for online transaction of Rs.9,999.00. Do not share OTP with anyone.`;
 
   function createDefaultCards() {
@@ -31,6 +35,66 @@ Paid Rs.18,000.00 to Ramesh Landlord via PhonePe UPI (@ibl) for Rent on 16-12-20
       { id: 'cc_hdfc_7712', name: 'HDFC Regalia', bank: 'HDFC Bank', last4: '7712', limit: 150000, openingDue: 12500, dueDay: 22, color: '#6366f1' },
       { id: 'cc_icici_9024', name: 'ICICI Amazon Pay', bank: 'ICICI Bank', last4: '9024', limit: 90000, openingDue: 3200, dueDay: 28, color: '#10b981' }
     ];
+  }
+
+  function createSampleLoans() {
+    return [
+      { id: 'ln_home_01', name: 'SBI Home Loan', loanType: 'Home Loan', lender: 'SBI', accountLast4: '2210', principal: 2500000, interestRate: 8.6, tenureMonths: 240, emiAmount: 21854, paidEmis: 18, dueDay: 5, startDate: '2025-06-05', color: '#3b82f6' },
+      { id: 'ln_pers_02', name: 'HDFC Personal Loan', loanType: 'Personal Loan', lender: 'HDFC Bank', accountLast4: '6641', principal: 250000, interestRate: 11.5, tenureMonths: 36, emiAmount: 8244, paidEmis: 7, dueDay: 10, startDate: '2026-05-10', color: '#6366f1' },
+      { id: 'ln_bajaj_03', name: 'Phone / TV No-Cost EMI', loanType: 'Consumer EMI', lender: 'Bajaj Finserv', accountLast4: '4490', principal: 35988, interestRate: 0, tenureMonths: 12, emiAmount: 2999, paidEmis: 4, dueDay: 13, startDate: '2026-08-13', color: '#f59e0b' }
+    ];
+  }
+
+  function computeEmi(principal, annualRate, tenureMonths) {
+    const P = Number(principal) || 0;
+    const n = Math.max(1, parseInt(tenureMonths, 10) || 1);
+    const annual = Number(annualRate) || 0;
+    if (P <= 0) return 0;
+    if (annual <= 0) return Math.round((P / n) * 100) / 100;
+    const r = annual / 12 / 100;
+    const pow = Math.pow(1 + r, n);
+    return Math.round(((P * r * pow) / (pow - 1)) * 100) / 100;
+  }
+
+  function computeLoanStats(state) {
+    const loans = Array.isArray(state.loans) ? state.loans : [];
+    return loans.map((ln) => {
+      const tenure = Math.max(1, parseInt(ln.tenureMonths, 10) || 1);
+      const emi = Number(ln.emiAmount) > 0 ? Number(ln.emiAmount) : computeEmi(ln.principal, ln.interestRate, tenure);
+      const rate = Number(ln.interestRate) || 0;
+      const basePaid = Math.max(0, parseInt(ln.paidEmis, 10) || 0);
+
+      // Count extra auto-linked payments recorded via transactions (loanId match)
+      const linkedPaid = (state.transactions || []).filter((tx) => tx.loanId === ln.id && tx.type === 'expense').length;
+      const paidEmis = Math.min(tenure, basePaid + linkedPaid);
+      const remainingEmis = Math.max(0, tenure - paidEmis);
+
+      // Reducing-balance remaining principal calculation
+      let remainingPrincipal = 0;
+      if (remainingEmis > 0) {
+        if (rate <= 0) {
+          remainingPrincipal = Math.max(0, (Number(ln.principal) || 0) * (remainingEmis / tenure));
+        } else {
+          const r = rate / 12 / 100;
+          remainingPrincipal = emi * ((1 - Math.pow(1 + r, -remainingEmis)) / r);
+        }
+      }
+      const totalPayable = emi * tenure;
+      const totalInterest = Math.max(0, totalPayable - (Number(ln.principal) || 0));
+      const progressPct = Math.min(100, Math.round((paidEmis / tenure) * 100));
+
+      return Object.assign({}, ln, {
+        emi: round2(emi),
+        tenureMonths: tenure,
+        paidEmis,
+        remainingEmis,
+        remainingPrincipal: Math.round(remainingPrincipal),
+        totalInterest: Math.round(totalInterest),
+        totalPayable: Math.round(totalPayable),
+        progressPct,
+        isClosed: remainingEmis === 0
+      });
+    });
   }
 
   function createDefaultState() {
@@ -42,6 +106,7 @@ Paid Rs.18,000.00 to Ramesh Landlord via PhonePe UPI (@ibl) for Rent on 16-12-20
       openingBalance: 47450,
       monthlyBudget: 45000,
       cards: createDefaultCards(),
+      loans: [],
       transactions: []
     };
   }
@@ -53,6 +118,7 @@ Paid Rs.18,000.00 to Ramesh Landlord via PhonePe UPI (@ibl) for Rent on 16-12-20
       const parsed = JSON.parse(raw);
       return Object.assign(createDefaultState(), parsed, {
         cards: Array.isArray(parsed.cards) ? parsed.cards : createDefaultCards(),
+        loans: Array.isArray(parsed.loans) ? parsed.loans : [],
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
       });
     } catch (e) {
@@ -212,6 +278,7 @@ Paid Rs.18,000.00 to Ramesh Landlord via PhonePe UPI (@ibl) for Rent on 16-12-20
       byMode,
       byCategory,
       cardStats,
+      loanStats: computeLoanStats(state),
       filteredTransactions: txs
     };
   }
@@ -247,10 +314,13 @@ Paid Rs.18,000.00 to Ramesh Landlord via PhonePe UPI (@ibl) for Rent on 16-12-20
     STORAGE_KEY,
     SAMPLE_SMS_PACK,
     createDefaultState,
+    createSampleLoans,
     loadState,
     saveState,
     addTransactionsWithDedup,
     computeCardStats,
+    computeEmi,
+    computeLoanStats,
     computeSummary,
     exportCsv,
     downloadFile

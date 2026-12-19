@@ -52,11 +52,27 @@ object TransactionParser {
         "Tata Neu" to Regex("\\btata\\s*neu\\b", RegexOption.IGNORE_CASE),
         "CRED" to Regex("\\bcred\\b", RegexOption.IGNORE_CASE),
         "LazyPay" to Regex("\\blazypay\\b", RegexOption.IGNORE_CASE),
-        "Simpl" to Regex("\\bsimpl\\b", RegexOption.IGNORE_CASE)
+        "Simpl" to Regex("\\bsimpl\\b", RegexOption.IGNORE_CASE),
+        "Bajaj Finserv" to Regex("\\b(bajaj\\s*finserv|bfl|bajaj\\s*finance)\\b", RegexOption.IGNORE_CASE),
+        "Tata Capital" to Regex("\\btata\\s*capital\\b", RegexOption.IGNORE_CASE),
+        "HDB Financial" to Regex("\\b(hdb\\s*fin|hdbfin)\\b", RegexOption.IGNORE_CASE),
+        "L&T Finance" to Regex("\\b(l&t\\s*fin|ltfs)\\b", RegexOption.IGNORE_CASE),
+        "Shriram Finance" to Regex("\\bshriram\\b", RegexOption.IGNORE_CASE),
+        "Cholamandalam" to Regex("\\b(cholamandalam|chola\\s*fin)\\b", RegexOption.IGNORE_CASE),
+        "Muthoot Finance" to Regex("\\bmuthoot\\b", RegexOption.IGNORE_CASE),
+        "Manappuram" to Regex("\\bmanappuram\\b", RegexOption.IGNORE_CASE),
+        "KreditBee" to Regex("\\bkreditbee\\b", RegexOption.IGNORE_CASE),
+        "Navi" to Regex("\\bnavi\\s*(finserv|loan|emi)\\b", RegexOption.IGNORE_CASE),
+        "MoneyView" to Regex("\\bmoneyview\\b", RegexOption.IGNORE_CASE),
+        "Fibe" to Regex("\\b(fibe|earlysalary)\\b", RegexOption.IGNORE_CASE),
+        "CASHe" to Regex("\\bcashe\\b", RegexOption.IGNORE_CASE),
+        "Kissht" to Regex("\\bkissht\\b", RegexOption.IGNORE_CASE),
+        "Home Credit" to Regex("\\bhome\\s*credit\\b", RegexOption.IGNORE_CASE)
     )
 
     private val categoryRules = listOf(
         "CC Bill Payment" to Regex("\\b(credit card bill|cc bill|card payment|cred club|paid towards.*card|payment received.*card)\\b", RegexOption.IGNORE_CASE),
+        "Loan & EMI" to Regex("\\b(emi|home\\s*loan|car\\s*loan|auto\\s*loan|personal\\s*loan|gold\\s*loan|bike\\s*loan|education\\s*loan|business\\s*loan|loan\\s*a/c|loan\\s*repayment|nach|ecs\\s*debit|bajaj\\s*finserv|bajaj\\s*finance|tata\\s*capital|hdbfin|muthoot|manappuram|kreditbee|moneyview|fibe|cashe|kissht|smartemi|no\\s*cost\\s*emi|installment|shriram|cholamandalam|home\\s*credit)\\b", RegexOption.IGNORE_CASE),
         "Salary" to Regex("\\b(salary|sal credit|payroll|stipend|wages)\\b", RegexOption.IGNORE_CASE),
         "Refund / Cashback" to Regex("\\b(refund|cashback|reversal|reversed)\\b", RegexOption.IGNORE_CASE),
         "Food & Dining" to Regex("\\b(swiggy|zomato|dominos|mcdonald|kfc|starbucks|cafe|coffee|restaurant|pizza|biryani|chai)\\b", RegexOption.IGNORE_CASE),
@@ -68,7 +84,7 @@ object TransactionParser {
         "Rent & Housing" to Regex("\\b(rent|nobroker|maintenance|society|maid)\\b", RegexOption.IGNORE_CASE),
         "Entertainment" to Regex("\\b(netflix|hotstar|prime video|spotify|youtube|bookmyshow|pvr|inox|cinema|movie)\\b", RegexOption.IGNORE_CASE),
         "Medical & Health" to Regex("\\b(apollo|pharmeasy|1mg|netmeds|medplus|hospital|clinic|doctor|pharmacy|gym)\\b", RegexOption.IGNORE_CASE),
-        "Investment & EMI" to Regex("\\b(zerodha|groww|upstox|sip|mutual fund|ppf|nps|emi|loan|insurance|lic)\\b", RegexOption.IGNORE_CASE),
+        "Investment & EMI" to Regex("\\b(zerodha|groww|upstox|sip|mutual fund|ppf|nps|insurance|lic)\\b", RegexOption.IGNORE_CASE),
         "ATM / Cash" to Regex("\\b(atm|cash wdl|cash withdrawal)\\b", RegexOption.IGNORE_CASE)
     )
 

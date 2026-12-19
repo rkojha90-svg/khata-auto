@@ -108,17 +108,19 @@ class MainActivity : ComponentActivity() {
 
         val totalIncome = txns.filter { it.type == "income" }.sumOf { it.amount }
         val totalExpense = txns.filter { it.type == "expense" }.sumOf { it.amount }
+        val totalLoanEmi = txns.filter { it.category == "Loan & EMI" && it.type == "expense" }.sumOf { it.amount }
 
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("KhataAuto Auto-Reader", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text("SMS + PhonePe + Google Pay + Cards auto-capture", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                Text("SMS + PhonePe + GPay + Cards + Loan/EMI auto-capture", fontSize = 12.sp, color = Color(0xFF94A3B8))
 
                 Spacer(Modifier.height(14.dp))
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatCard("Income", "₹${String.format(Locale.US, "%,.0f", totalIncome)}", Color(0xFF10B981), Modifier.weight(1f))
                     StatCard("Expense", "₹${String.format(Locale.US, "%,.0f", totalExpense)}", Color(0xFFF43F5E), Modifier.weight(1f))
+                    StatCard("Loan/EMI", "₹${String.format(Locale.US, "%,.0f", totalLoanEmi)}", Color(0xFFF59E0B), Modifier.weight(1f))
                 }
 
                 Spacer(Modifier.height(12.dp))
