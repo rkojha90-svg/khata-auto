@@ -912,6 +912,52 @@ textarea.input { width: 100%; min-height: 170px; resize: vertical; line-height: 
   .card, .kpi-card, .txn-item { background: #fff !important; color: #000 !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid; }
 }
 
+/* Privacy Blur Mode */
+body.privacy-blur .kpi-value,
+body.privacy-blur .txn-amt,
+body.privacy-blur .cc-stats-row strong,
+body.privacy-blur #budgetText,
+body.privacy-blur #upcomingTotalText,
+body.privacy-blur #recurringTotalText,
+body.privacy-blur #netWorthTotal {
+  filter: blur(8px);
+  user-select: none;
+  transition: filter 0.16s ease;
+}
+body.privacy-blur .kpi-value:hover,
+body.privacy-blur .txn-amt:hover {
+  filter: none;
+}
+
+.nw-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.nw-box {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.nw-box span { display: block; font-size: 11px; color: var(--text-muted); }
+.nw-box strong { display: block; font-size: 16px; margin-top: 4px; }
+.rule-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  margin: 0 6px 6px 0;
+}
+@media (max-width: 1024px) {
+  .nw-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .kpi-grid, .insights-strip { grid-template-columns: repeat(2, 1fr); }

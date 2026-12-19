@@ -12,9 +12,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -100,6 +103,8 @@ class MainActivity : ComponentActivity() {
         var txns by remember { mutableStateOf(TransactionStore.loadAll(this)) }
         var sbCfg by remember { mutableStateOf(SupabaseSync.loadConfig(this)) }
         var showCloudDialog by remember { mutableStateOf(false) }
+        var showPasteDialog by remember { mutableStateOf(false) }
+        var activeFilter by remember { mutableStateOf("All") }
         val permLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
         ) {
@@ -230,20 +235,92 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
-                Text("Captured Transactions (${txns.size})", fontWeight = FontWeight.SemiBold, color = Color.White)
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("All", "Income", "Expense", "PhonePe", "GPay", "Card", "Loan/EMI").forEach { label ->
+                        FilterChip(
+                            selected = activeFilter == label,
+                            onClick = { activeFilter = label },
+                            label = { Text(label, fontSize = 11.sp) }
+                        )
+                    }
+                    OutlinedButton(onClick = { showPasteDialog = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                        Text("+ Paste SMS", fontSize = 11.sp)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val csv = TransactionStore.exportCsv(this@MainActivity)
+                            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "khataauto.csv")
+                                putExtra(Intent.EXTRA_TEXT, csv)
+                            }, "Export CSV"))
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) { Text("CSV", fontSize = 11.sp) }
+                }
+
+                if (showPasteDialog) {
+                    var smsText by remember { mutableStateOf("") }
+                    AlertDialog(
+                        onDismissRequest = { showPasteDialog = false },
+                        title = { Text("Paste SMS to Auto-Record") },
+                        text = {
+                            OutlinedTextField(
+                                value = smsText,
+                                onValueChange = { smsText = it },
+                                label = { Text("Bank / UPI / Card / EMI SMS") },
+                                modifier = Modifier.fillMaxWidth().height(120.dp)
+                            )
+                        },
+                        confirmButton = {
+                            Button(onClick = {
+                                val parsed = TransactionParser.parse(smsText, source = "sms")
+                                if (parsed != null) {
+                                    TransactionStore.addIfUnique(this@MainActivity, parsed)
+                                    txns = TransactionStore.loadAll(this@MainActivity)
+                                    Toast.makeText(this@MainActivity, "Recorded: ${parsed.merchant} ₹${parsed.amount}", Toast.LENGTH_SHORT).show()
+                                    showPasteDialog = false
+                                } else {
+                                    Toast.makeText(this@MainActivity, "No valid transaction found in SMS", Toast.LENGTH_SHORT).show()
+                                }
+                            }) { Text("Auto-Record") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showPasteDialog = false }) { Text("Cancel") }
+                        }
+                    )
+                }
+
+                val visibleTxns = remember(txns, activeFilter) {
+                    when (activeFilter) {
+                        "Income" -> txns.filter { it.type == "income" }
+                        "Expense" -> txns.filter { it.type == "expense" }
+                        "PhonePe" -> txns.filter { it.mode == "PhonePe" }
+                        "GPay" -> txns.filter { it.mode == "Google Pay" }
+                        "Card" -> txns.filter { it.mode.contains("Card", ignoreCase = true) }
+                        "Loan/EMI" -> txns.filter { it.category == "Loan & EMI" }
+                        else -> txns
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Text("Captured Transactions (${visibleTxns.size})", fontWeight = FontWeight.SemiBold, color = Color.White)
                 Spacer(Modifier.height(8.dp))
 
-                if (txns.isEmpty()) {
+                if (visibleTxns.isEmpty()) {
                     Box(
                         modifier = Modifier.fillMaxWidth().background(Color(0xFF151E35), RoundedCornerShape(14.dp)).padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Tap 'Allow SMS' & 'Scan 30d SMS' to auto-record transactions.", color = Color(0xFF94A3B8), fontSize = 13.sp)
+                        Text("No matching transactions. Tap 'Scan 30d SMS' or '+ Paste SMS'.", color = Color(0xFF94A3B8), fontSize = 13.sp)
                     }
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(txns, key = { it.id }) { tx ->
+                        items(visibleTxns, key = { it.id }) { tx ->
                             val amtColor = when (tx.type) {
                                 "income" -> Color(0xFF10B981)
                                 "cc_payment" -> Color(0xFF38BDF8)
@@ -259,6 +336,16 @@ class MainActivity : ComponentActivity() {
                                     Text("${tx.date} • ${tx.mode} • ${tx.category}", color = Color(0xFF94A3B8), fontSize = 11.sp)
                                 }
                                 Text("$sign₹${String.format(Locale.US, "%,.0f", tx.amount)}", color = amtColor, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "✕",
+                                    color = Color(0xFF94A3B8),
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.clickable {
+                                        TransactionStore.deleteById(this@MainActivity, tx.id)
+                                        txns = TransactionStore.loadAll(this@MainActivity)
+                                    }.padding(4.dp)
+                                )
                             }
                         }
                     }

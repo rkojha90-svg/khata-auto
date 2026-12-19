@@ -3,8 +3,10 @@ package com.khataauto.app.service
 import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.khataauto.app.data.SupabaseSync
 import com.khataauto.app.data.TransactionStore
 import com.khataauto.app.parser.TransactionParser
+import kotlin.concurrent.thread
 
 /**
  * Listens to PhonePe, Google Pay, Paytm, Amazon Pay, CRED and major Indian bank app notifications
@@ -66,7 +68,10 @@ class PaymentNotificationListener : NotificationListenerService() {
             timestampMs = sbn.postTime
         )
         if (parsed != null) {
-            TransactionStore.addIfUnique(applicationContext, parsed)
+            val added = TransactionStore.addIfUnique(applicationContext, parsed)
+            if (added && SupabaseSync.loadConfig(applicationContext).isSignedIn) {
+                thread { SupabaseSync.pushTransactions(applicationContext) }
+            }
         }
     }
 }

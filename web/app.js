@@ -80,8 +80,12 @@
 
   function applyThemeAndLang() {
     document.body.classList.toggle('light', state.theme === 'light');
+    document.body.classList.toggle('privacy-blur', Boolean(state.privacyBlur));
     $('btnToggleTheme').textContent = state.theme === 'light' ? '☀️ Light' : '🌙 Dark';
     $('btnToggleLang').textContent = state.lang === 'hi' ? '🌐 Hinglish' : '🌐 English';
+    if ($('btnPrivacyBlur')) {
+      $('btnPrivacyBlur').textContent = state.privacyBlur ? '🙈 Show' : '👁 Hide';
+    }
 
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
@@ -123,6 +127,7 @@
     fill($('txCategory'), CATEGORIES, false);
     fill($('filterMode'), MODES, true, 'All Modes');
     fill($('filterCategory'), CATEGORIES, true, 'All Categories');
+    fill($('ruleCategory'), CATEGORIES, false);
   }
 
   function populateMonthFilter() {
@@ -224,6 +229,7 @@
     Charts.renderMonthlyBar($('chartMonthly'), state.transactions);
     Charts.renderDonut($('chartCategory'), sum.byCategory);
     Charts.renderModeBars($('chartModes'), sum.byMode);
+    Charts.renderDailyTrend($('chartDailyTrend'), state.transactions);
 
     // Recent transactions
     const recent = sum.filteredTransactions.slice(0, 6);
@@ -349,7 +355,29 @@
   function renderSettings() {
     $('setOpeningBalance').value = state.openingBalance;
     $('setMonthlyBudget').value = state.monthlyBudget;
+    renderCustomRules();
     renderSupabaseStatus();
+  }
+
+  function renderCustomRules() {
+    const box = $('rulesList');
+    if (!box) return;
+    const rules = Array.isArray(state.customRules) ? state.customRules : [];
+    if (!rules.length) {
+      box.innerHTML = `<span class="helper-note">No custom rules yet.</span>`;
+      return;
+    }
+    box.innerHTML = rules.map((r, i) => `<span class="rule-chip">
+      <strong>"${esc(r.keyword)}"</strong> → ${esc(r.category)}
+      <button class="icon-btn" data-del-rule="${i}" title="Remove">✕</button>
+    </span>`).join('');
+    box.querySelectorAll('[data-del-rule]').forEach((b) => {
+      b.onclick = () => {
+        state.customRules.splice(Number(b.dataset.delRule), 1);
+        Store.saveState(state);
+        renderCustomRules();
+      };
+    });
   }
 
   function renderSupabaseStatus(msg) {
@@ -533,6 +561,71 @@
   }
 
   function renderReports() {
+    // Net Worth Breakdown
+    const sumNW = Store.computeSummary(state, 'all');
+    const goalsList = Array.isArray(state.goals) ? state.goals : [];
+    const goalsSaved = goalsList.reduce((s, g) => s + (Number(g.saved) || 0), 0);
+    const loansLeft = sumNW.loanStats.reduce((s, l) => s + l.remainingPrincipal, 0);
+    const liabilities = sumNW.totalCardDue + loansLeft;
+    const netWorth = Math.round(sumNW.bankBalance + goalsSaved - liabilities);
+    const nwEl = $('netWorthGrid');
+    if (nwEl) {
+      nwEl.innerHTML = `
+        <div class="nw-box"><span>Liquid Bank Balance</span><strong style="color:var(--income)">${fmtINR(sumNW.bankBalance)}</strong></div>
+        <div class="nw-box"><span>Goals Saved</span><strong style="color:var(--info)">${fmtINR(goalsSaved)}</strong></div>
+        <div class="nw-box"><span>Total Liabilities (CC + Loans)</span><strong style="color:var(--expense)">${fmtINR(liabilities)}</strong></div>
+        <div class="nw-box"><span>True Net Worth</span><strong id="netWorthTotal" style="color:${netWorth >= 0 ? 'var(--income)' : 'var(--expense)'}">${fmtINR(netWorth)}</strong></div>
+      `;
+    }
+
+    // Savings Goals
+    const gGrid = $('goalsGrid');
+    if (gGrid) {
+      if (!goalsList.length) {
+        gGrid.innerHTML = `<div class="helper-note" style="grid-column:1/-1;text-align:center;padding:18px;">Abhi koi Savings Goal nahi hai — <strong>Demo Goals</strong> ya <strong>+ Add Goal</strong> click karo!</div>`;
+      } else {
+        gGrid.innerHTML = goalsList.map((g) => {
+          const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+          return `<div class="cc-visual" style="background:linear-gradient(135deg,${g.color || '#10b981'},#0f172a)">
+            <div class="cc-top">
+              <div><div class="cc-bank">Savings Goal</div><div class="cc-name">${esc(g.name)}</div></div>
+              <span style="font-size:20px;">${pct >= 100 ? '🏆' : '🎯'}</span>
+            </div>
+            <div class="cc-stats-row">
+              <div>Saved<strong>${fmtINR(g.saved)}</strong></div>
+              <div style="text-align:right;">Target<strong>${fmtINR(g.target)}</strong></div>
+            </div>
+            <div class="cc-bar"><div style="width:${pct}%"></div></div>
+            <div class="cc-footer">
+              <span>${pct}% done${g.targetDate ? ` • By ${esc(g.targetDate)}` : ''}</span>
+              <div style="display:flex;gap:5px;">
+                <button data-add-goal="${esc(g.id)}">+ ₹1k</button>
+                <button data-del-goal="${esc(g.id)}" title="Delete">✕</button>
+              </div>
+            </div>
+          </div>`;
+        }).join('');
+        gGrid.querySelectorAll('[data-add-goal]').forEach((b) => {
+          b.onclick = () => {
+            const g = state.goals.find((x) => x.id === b.dataset.addGoal);
+            if (!g) return;
+            g.saved = (Number(g.saved) || 0) + 1000;
+            Store.saveState(state);
+            renderReports();
+            showToast(`Added ₹1,000 to ${g.name}!`);
+          };
+        });
+        gGrid.querySelectorAll('[data-del-goal]').forEach((b) => {
+          b.onclick = () => {
+            state.goals = state.goals.filter((x) => x.id !== b.dataset.delGoal);
+            Store.saveState(state);
+            renderReports();
+            showToast('Goal removed');
+          };
+        });
+      }
+    }
+
     const dues = Store.getUpcomingDues(state);
     const totalDue = dues.reduce((s, d) => s + d.amount, 0);
     $('upcomingTotalText').textContent = `Total: ${fmtINR(totalDue)}`;
@@ -757,7 +850,12 @@
     });
     $('btnGoAllTxns').onclick = () => switchView('transactions');
 
-    // Theme & Language
+    // Theme, Privacy Blur & Language
+    $('btnPrivacyBlur').onclick = () => {
+      state.privacyBlur = !state.privacyBlur;
+      Store.saveState(state);
+      applyThemeAndLang();
+    };
     $('btnToggleTheme').onclick = () => {
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
       Store.saveState(state);
@@ -928,11 +1026,65 @@
     };
     $('btnCalcPrepay').onclick = runPrepaymentCalc;
 
+    // Goals actions
+    $('btnDemoGoals').onclick = () => {
+      if (!Array.isArray(state.goals)) state.goals = [];
+      const ids = new Set(state.goals.map((g) => g.id));
+      let added = 0;
+      Store.createSampleGoals().forEach((g) => { if (!ids.has(g.id)) { state.goals.push(g); added++; } });
+      Store.saveState(state);
+      renderReports();
+      showToast(added > 0 ? `Added ${added} sample savings goals!` : 'Demo goals already added');
+    };
+    $('btnAddGoal').onclick = () => { $('goalForm').reset(); $('goalModal').classList.add('open'); };
+    $('closeGoalModal').onclick = () => $('goalModal').classList.remove('open');
+    $('cancelGoalModal').onclick = () => $('goalModal').classList.remove('open');
+    $('goalForm').onsubmit = (e) => {
+      e.preventDefault();
+      if (!Array.isArray(state.goals)) state.goals = [];
+      state.goals.push({
+        id: `gl_${Date.now()}`,
+        name: $('glName').value.trim(),
+        target: Number($('glTarget').value) || 0,
+        saved: Number($('glSaved').value) || 0,
+        targetDate: $('glDate').value || '',
+        color: $('glColor').value || '#10b981'
+      });
+      Store.saveState(state);
+      $('goalModal').classList.remove('open');
+      renderReports();
+      showToast('Savings goal added!');
+    };
+
+    // Custom auto-categorize rules
+    $('btnAddRule').onclick = () => {
+      const kw = $('ruleKeyword').value.trim();
+      const cat = $('ruleCategory').value;
+      if (!kw) return showToast('Enter a merchant keyword first', true);
+      if (!Array.isArray(state.customRules)) state.customRules = [];
+      state.customRules.push({ keyword: kw, category: cat });
+      $('ruleKeyword').value = '';
+      Store.saveState(state);
+      renderCustomRules();
+      showToast(`Rule added: "${kw}" → ${cat}`);
+    };
+    $('btnApplyRulesAll').onclick = () => {
+      let updated = 0;
+      state.transactions.forEach((tx) => {
+        const before = tx.category;
+        Store.applyCustomRules(state, tx);
+        if (tx.category !== before) updated++;
+      });
+      Store.saveState(state);
+      renderAll();
+      showToast(`Updated ${updated} existing transaction(s)!`);
+    };
+
     // Keyboard shortcuts: 'n' for quick add, 'Escape' closes modals
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       if (e.key === 'Escape') {
-        ['txnModal', 'cardModal', 'loanModal'].forEach((id) => $(id).classList.remove('open'));
+        ['txnModal', 'cardModal', 'loanModal', 'goalModal'].forEach((id) => $(id).classList.remove('open'));
         return;
       }
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
@@ -1230,7 +1382,7 @@
     };
 
     // Backdrop click close
-    ['txnModal', 'cardModal', 'loanModal'].forEach((id) => {
+    ['txnModal', 'cardModal', 'loanModal', 'goalModal'].forEach((id) => {
       $(id).addEventListener('click', (e) => {
         if (e.target.id === id) $(id).classList.remove('open');
       });

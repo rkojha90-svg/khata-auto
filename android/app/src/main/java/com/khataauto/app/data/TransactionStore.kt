@@ -53,6 +53,22 @@ object TransactionStore {
         return arr.toString(2)
     }
 
+    fun exportCsv(context: Context): String {
+        fun esc(v: String) = "\"${v.replace("\"", "\"\"")}\""
+        val header = "Date,Type,Amount,Mode,Category,Merchant,Bank,Last4,Ref,Source"
+        val rows = loadAll(context).map { t ->
+            listOf(t.date, t.type, t.amount.toString(), t.mode, t.category, t.merchant, t.bank, t.accountLast4, t.ref, t.source)
+                .joinToString(",") { esc(it) }
+        }
+        return (listOf(header) + rows).joinToString("\n")
+    }
+
+    @Synchronized
+    fun deleteById(context: Context, id: String) {
+        val updated = loadAll(context).filterNot { it.id == id }
+        saveAll(context, updated)
+    }
+
     fun clearAll(context: Context) {
         saveAll(context, emptyList())
     }

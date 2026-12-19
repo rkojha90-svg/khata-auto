@@ -51,6 +51,7 @@
           </select>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnPrivacyBlur" title="Hide / Show ₹ amounts">👁 Hide</button>
           <button class="btn btn-sm" id="btnDemoSms">✨ <span data-i18n="loadDemo">Demo SMS Test</span></button>
           <button class="btn btn-primary btn-sm" id="btnQuickAdd" data-i18n="quickAdd">+ Entry</button>
         </div>
@@ -107,6 +108,13 @@
               </div>
               <div id="chartCategory"></div>
             </div>
+          </div>
+
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+              <h3 class="card-title">📉 Daily Spending Trend (Last 14 Active Days)</h3>
+            </div>
+            <div id="chartDailyTrend"></div>
           </div>
 
           <div class="grid-2">
@@ -322,11 +330,26 @@
           <div class="card" style="margin-bottom:16px;">
             <div class="card-header" style="margin-bottom:4px;">
               <div>
-                <h3 class="card-title" style="font-size:18px;">📈 Smart Reports, Bills &amp; Category Budgets</h3>
-                <p class="helper-note" style="margin:2px 0 0;">Upcoming Credit Card / Loan EMI bills, auto-detected subscriptions, category limits, aur printable PDF statement.</p>
+                <h3 class="card-title" style="font-size:18px;">📈 Smart Reports, Net Worth, Goals &amp; Bills</h3>
+                <p class="helper-note" style="margin:2px 0 0;">Net Worth summary, Savings Goals, Upcoming CC/EMI bills, auto-detected subscriptions, category limits, aur printable PDF statement.</p>
               </div>
               <button class="btn btn-primary btn-sm" id="btnPrintReport">🖨 Print / Save PDF</button>
             </div>
+            <div class="nw-grid" id="netWorthGrid"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🎯 Savings Goals Tracker</h3>
+                <p class="helper-note" style="margin:2px 0 0;">Emergency Fund, Trip, Phone, Home Downpayment — progress track karo!</p>
+              </div>
+              <div class="row-flex">
+                <button class="btn btn-sm" id="btnDemoGoals">✨ Demo Goals</button>
+                <button class="btn btn-primary btn-sm" id="btnAddGoal">+ Add Goal</button>
+              </div>
+            </div>
+            <div class="cc-grid" id="goalsGrid"></div>
           </div>
 
           <div class="grid-2-eq">
@@ -429,6 +452,22 @@
               </div>
               <button class="btn btn-danger" id="btnClearAllData">🗑 Delete All Transactions</button>
             </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" style="font-size:16px;">🧠 Smart Auto-Categorize Rules</h3>
+                <p class="helper-note" style="margin:2px 0 0;">Apne custom merchants ka rule banao — jaise keyword <code>ramesh</code> → hamesha <code>Rent &amp; Housing</code>.</p>
+              </div>
+              <button class="btn btn-sm" id="btnApplyRulesAll">Apply to Existing</button>
+            </div>
+            <div class="row-flex" style="margin-bottom:12px;">
+              <input type="text" class="input" id="ruleKeyword" placeholder="Keyword (e.g. Ramesh, Milkman)" style="flex:1;min-width:170px;" />
+              <select class="input" id="ruleCategory"></select>
+              <button class="btn btn-primary btn-sm" id="btnAddRule">+ Add Rule</button>
+            </div>
+            <div id="rulesList"></div>
           </div>
 
           <!-- SUPABASE CLOUD SYNC & LOGIN -->
@@ -684,6 +723,44 @@
         <div class="row-flex" style="margin-top:16px;justify-content:flex-end;">
           <button type="button" class="btn" id="cancelLoanModal">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Loan / EMI</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Savings Goal Modal -->
+  <div class="modal-backdrop" id="goalModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Add Savings Goal</h3>
+        <button class="icon-btn" id="closeGoalModal" style="font-size:20px;">✕</button>
+      </div>
+      <form id="goalForm">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Goal Name *</label>
+            <input type="text" class="input" id="glName" required placeholder="Emergency Fund / New Bike" />
+          </div>
+          <div class="form-group">
+            <label>Target Amount (₹) *</label>
+            <input type="number" class="input" id="glTarget" required min="100" step="100" placeholder="100000" />
+          </div>
+          <div class="form-group">
+            <label>Already Saved (₹)</label>
+            <input type="number" class="input" id="glSaved" value="0" min="0" step="100" />
+          </div>
+          <div class="form-group">
+            <label>Target Date</label>
+            <input type="date" class="input" id="glDate" />
+          </div>
+          <div class="form-group">
+            <label>Color</label>
+            <input type="color" class="input" id="glColor" value="#10b981" style="height:40px;padding:3px;" />
+          </div>
+        </div>
+        <div class="row-flex" style="margin-top:16px;justify-content:flex-end;">
+          <button type="button" class="btn" id="cancelGoalModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Goal</button>
         </div>
       </form>
     </div>

@@ -4,8 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import com.khataauto.app.data.SupabaseSync
 import com.khataauto.app.data.TransactionStore
 import com.khataauto.app.parser.TransactionParser
+import kotlin.concurrent.thread
 
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -24,7 +26,18 @@ class SmsReceiver : BroadcastReceiver() {
             timestampMs = ts
         )
         if (parsed != null) {
-            TransactionStore.addIfUnique(context.applicationContext, parsed)
+            val appCtx = context.applicationContext
+            val added = TransactionStore.addIfUnique(appCtx, parsed)
+            if (added && SupabaseSync.loadConfig(appCtx).isSignedIn) {
+                val pendingResult = goAsync()
+                thread {
+                    try {
+                        SupabaseSync.pushTransactions(appCtx)
+                    } finally {
+                        pendingResult.finish()
+                    }
+                }
+            }
         }
     }
 }

@@ -112,10 +112,33 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
         'Fuel & Auto': 4000,
         'Bills & Recharge': 3000
       },
+      goals: [],
+      customRules: [], // [{ keyword, category }]
+      privacyBlur: false,
       cards: createDefaultCards(),
       loans: [],
       transactions: []
     };
+  }
+
+  function createSampleGoals() {
+    return [
+      { id: 'gl_emg_01', name: 'Emergency Fund (6 mo)', target: 200000, saved: 78000, targetDate: '2027-06-30', color: '#10b981' },
+      { id: 'gl_trip_02', name: 'Goa / Manali Trip', target: 45000, saved: 16500, targetDate: '2027-03-15', color: '#06b6d4' },
+      { id: 'gl_phone_03', name: 'New Phone Upgrade', target: 60000, saved: 22000, targetDate: '2027-09-01', color: '#6366f1' }
+    ];
+  }
+
+  function applyCustomRules(state, tx) {
+    const rules = Array.isArray(state.customRules) ? state.customRules : [];
+    const hay = `${tx.merchant || ''} ${tx.rawText || ''}`.toLowerCase();
+    for (const r of rules) {
+      if (r && r.keyword && r.category && hay.includes(String(r.keyword).toLowerCase())) {
+        tx.category = r.category;
+        return tx;
+      }
+    }
+    return tx;
   }
 
   function loadState() {
@@ -127,6 +150,8 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
       return Object.assign(def, parsed, {
         cards: Array.isArray(parsed.cards) ? parsed.cards : createDefaultCards(),
         loans: Array.isArray(parsed.loans) ? parsed.loans : [],
+        goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+        customRules: Array.isArray(parsed.customRules) ? parsed.customRules : [],
         categoryBudgets: parsed.categoryBudgets && typeof parsed.categoryBudgets === 'object' ? parsed.categoryBudgets : def.categoryBudgets,
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
       });
@@ -170,6 +195,7 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
         return;
       }
       existingSigs.add(tx.signature);
+      applyCustomRules(state, tx);
       state.transactions.unshift(tx);
       addedItems.push(tx);
       added++;
@@ -412,6 +438,8 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     SAMPLE_SMS_PACK,
     createDefaultState,
     createSampleLoans,
+    createSampleGoals,
+    applyCustomRules,
     loadState,
     saveState,
     addTransactionsWithDedup,

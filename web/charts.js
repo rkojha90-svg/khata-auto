@@ -177,5 +177,48 @@
       .replace(/"/g, '&quot;');
   }
 
-  root.KhataCharts = { renderMonthlyBar, renderDonut, renderModeBars };
+  function renderDailyTrend(container, transactions) {
+    if (!container) return;
+    const dayMap = {};
+    (transactions || []).forEach((tx) => {
+      if (tx.type !== 'expense' || !tx.date) return;
+      dayMap[tx.date] = (dayMap[tx.date] || 0) + tx.amount;
+    });
+    const keys = Object.keys(dayMap).sort().slice(-14);
+    if (keys.length < 2) {
+      container.innerHTML = `<div class="chart-empty">Add transactions across 2+ days to view spending trend</div>`;
+      return;
+    }
+    const maxVal = Math.max(500, ...keys.map((k) => dayMap[k]));
+    const W = 540, H = 140, padL = 46, padR = 14, padT = 14, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const pts = keys.map((k, i) => {
+      const x = padL + (plotW * i) / (keys.length - 1);
+      const y = padT + plotH - (dayMap[k] / maxVal) * plotH;
+      return { x, y, k, val: dayMap[k] };
+    });
+    const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${padT + plotH} L${pts[0].x.toFixed(1)},${padT + plotH} Z`;
+    const dots = pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="#6366f1"><title>${p.k}: ₹${Math.round(p.val).toLocaleString('en-IN')}</title></circle>`).join('');
+    const labels = pts.filter((_, i) => i === 0 || i === pts.length - 1 || i === Math.floor(pts.length / 2))
+      .map((p) => `<text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${p.k.slice(5)}</text>`).join('');
+
+    container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="svg-chart" role="img" aria-label="Daily Spending Trend">
+      <defs>
+        <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#6366f1" stop-opacity="0.38"/>
+          <stop offset="100%" stop-color="#6366f1" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="var(--border)" stroke-dasharray="3,4"/>
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border)"/>
+      <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${fmtShort(maxVal)}</text>
+      <text x="${padL - 6}" y="${padT + plotH + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">₹0</text>
+      <path d="${areaPath}" fill="url(#trendGrad)"/>
+      <path d="${linePath}" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linejoin="round"/>
+      ${dots}${labels}
+    </svg>`;
+  }
+
+  root.KhataCharts = { renderMonthlyBar, renderDonut, renderModeBars, renderDailyTrend };
 })(window);
