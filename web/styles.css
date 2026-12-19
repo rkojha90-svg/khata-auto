@@ -838,6 +838,80 @@ textarea.input { width: 100%; min-height: 170px; resize: vertical; line-height: 
   align-items: center;
 }
 
+/* Quick filter chips & due alerts */
+.chip-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.filter-chip {
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text-muted);
+  border-radius: 99px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.14s ease;
+}
+.filter-chip:hover { border-color: var(--primary); color: var(--text); }
+.filter-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+.due-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 13px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.11);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.due-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.due-badge.urgent { background: var(--expense-soft); color: var(--expense); }
+.due-badge.soon { background: var(--warning-soft); color: var(--warning); }
+.due-badge.ok { background: var(--income-soft); color: var(--income); }
+
+.cat-budget-row {
+  margin-bottom: 12px;
+}
+.cat-budget-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.cat-budget-input {
+  width: 96px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 7px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  text-align: right;
+}
+
+@media print {
+  .sidebar, .topbar, .bottom-nav, .btn, .filter-bar, .chip-strip, .modal-backdrop, .toast { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .content { padding: 0 !important; max-width: 100% !important; }
+  .card, .kpi-card, .txn-item { background: #fff !important; color: #000 !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid; }
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .kpi-grid, .insights-strip { grid-template-columns: repeat(2, 1fr); }

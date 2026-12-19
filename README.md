@@ -12,7 +12,10 @@ Ek complete, private aur offline-first system jo tumhari **Income, Expense, Cred
      - Bank / Credit Card CSV Statement upload
      - Android App JSON Sync
    - **Credit Card Smart Accounting:** Card spends aur CC bill payments ko alag track karta hai — bill payment karne par double-count nahi hota!
-   - **Charts & Budget:** Monthly Income vs Expense, Category Donut, Payment Mode bars, Monthly Budget bar.
+   - **Charts & Budget:** Monthly Income vs Expense, Category Donut, Payment Mode bars, Monthly Budget bar, Insights Strip (`Savings Rate`, `Top Mode`, `Top Category`, `Avg Active Day`).
+   - **Loans & EMI Tracker:** Home/Car/Personal/Gold/Bike/Bajaj Finserv No-Cost EMI, Auto EMI calculator, 1-click **Pay EMI**, aur **Prepayment Savings Calculator** (extra ₹/month pay karne par saved months & interest!).
+   - **Reports & Analytics Tab:** Upcoming Bills & EMIs (next 30 days) + Dashboard alert banner, Recurring & Subscriptions Auto-Detector, Category Monthly Budgets, aur **Print / Save PDF** monthly statement.
+   - **Power Features:** Quick Filter Chips (`All`, `Income`, `PhonePe`, `GPay`, `Credit Card`, `Debit Card`, `Loan & EMI`), `+ Entry` modal SMS Auto-Fill, aur keyboard shortcuts (`N` = quick add, `Esc` = close modal).
    - **Privacy:** 100% local (`localStorage`) + JSON Backup/Restore + CSV Export.
 
 2. **`android/` — Native Kotlin + Jetpack Compose Auto-Reader App**

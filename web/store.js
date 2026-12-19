@@ -105,6 +105,13 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
       currency: 'INR',
       openingBalance: 47450,
       monthlyBudget: 45000,
+      categoryBudgets: {
+        'Food & Dining': 6000,
+        'Groceries': 8000,
+        'Shopping': 10000,
+        'Fuel & Auto': 4000,
+        'Bills & Recharge': 3000
+      },
       cards: createDefaultCards(),
       loans: [],
       transactions: []
@@ -116,9 +123,11 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createDefaultState();
       const parsed = JSON.parse(raw);
-      return Object.assign(createDefaultState(), parsed, {
+      const def = createDefaultState();
+      return Object.assign(def, parsed, {
         cards: Array.isArray(parsed.cards) ? parsed.cards : createDefaultCards(),
         loans: Array.isArray(parsed.loans) ? parsed.loans : [],
+        categoryBudgets: parsed.categoryBudgets && typeof parsed.categoryBudgets === 'object' ? parsed.categoryBudgets : def.categoryBudgets,
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
       });
     } catch (e) {
@@ -310,6 +319,94 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     }, 100);
   }
 
+  function getUpcomingDues(state) {
+    const today = new Date();
+    const todayDay = today.getDate();
+    const items = [];
+
+    computeCardStats(state).forEach((c) => {
+      if (c.outstanding <= 0) return;
+      const dueDay = Number(c.dueDay) || 25;
+      const daysLeft = (dueDay - todayDay + 31) % 31;
+      items.push({
+        kind: 'card',
+        id: c.id,
+        title: `${c.name} Bill`,
+        subtitle: `${c.bank} ••${c.last4}`,
+        amount: c.outstanding,
+        dueDay,
+        daysLeft,
+        urgency: daysLeft <= 3 ? 'urgent' : daysLeft <= 7 ? 'soon' : 'ok'
+      });
+    });
+
+    computeLoanStats(state).forEach((l) => {
+      if (l.isClosed) return;
+      const dueDay = Number(l.dueDay) || 5;
+      const daysLeft = (dueDay - todayDay + 31) % 31;
+      items.push({
+        kind: 'loan',
+        id: l.id,
+        title: /\bemi\b/i.test(l.name) ? l.name : `${l.name} EMI`,
+        subtitle: `${l.lender} (${l.paidEmis}/${l.tenureMonths})`,
+        amount: l.emi,
+        dueDay,
+        daysLeft,
+        urgency: daysLeft <= 3 ? 'urgent' : daysLeft <= 7 ? 'soon' : 'ok'
+      });
+    });
+
+    return items.sort((a, b) => a.daysLeft - b.daysLeft);
+  }
+
+  function detectRecurring(transactions) {
+    const subRe = /\b(netflix|hotstar|prime|spotify|youtube|icloud|jio|airtel|broadband|rent|emi|sip|insurance|lic|gym|cult\.fit)\b/i;
+    const map = {};
+    (transactions || []).forEach((tx) => {
+      if (tx.type !== 'expense') return;
+      const key = (tx.merchant || '').toLowerCase().trim();
+      if (!key) return;
+      if (!map[key]) map[key] = { merchant: tx.merchant, category: tx.category, mode: tx.mode, count: 0, total: 0, lastDate: tx.date, isKnownSub: subRe.test(`${tx.merchant} ${tx.category}`) };
+      map[key].count++;
+      map[key].total += tx.amount;
+      if ((tx.date || '') > (map[key].lastDate || '')) map[key].lastDate = tx.date;
+    });
+    return Object.values(map)
+      .filter((x) => x.count >= 2 || x.isKnownSub)
+      .map((x) => Object.assign({}, x, { avgAmount: round2(x.total / x.count) }))
+      .sort((a, b) => b.avgAmount - a.avgAmount);
+  }
+
+  function computePrepaymentSavings(remainingPrincipal, annualRate, emi, extraMonthly) {
+    const P0 = Number(remainingPrincipal) || 0;
+    const extra = Math.max(0, Number(extraMonthly) || 0);
+    const baseEmi = Number(emi) || 0;
+    const r = (Number(annualRate) || 0) / 12 / 100;
+    if (P0 <= 0 || baseEmi <= 0) return null;
+
+    const sim = (pay) => {
+      let bal = P0, months = 0, totalInt = 0;
+      while (bal > 0.5 && months < 600) {
+        const interest = r > 0 ? bal * r : 0;
+        if (pay <= interest) return { months: 600, totalInt: Infinity };
+        totalInt += interest;
+        bal = Math.max(0, bal + interest - pay);
+        months++;
+      }
+      return { months, totalInt: Math.round(totalInt) };
+    };
+
+    const base = sim(baseEmi);
+    const fast = sim(baseEmi + extra);
+    if (!Number.isFinite(base.totalInt) || !Number.isFinite(fast.totalInt)) return null;
+    return {
+      baseMonths: base.months,
+      newMonths: fast.months,
+      monthsSaved: Math.max(0, base.months - fast.months),
+      interestSaved: Math.max(0, base.totalInt - fast.totalInt)
+    };
+  }
+
   root.KhataStore = {
     STORAGE_KEY,
     SAMPLE_SMS_PACK,
@@ -321,6 +418,9 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     computeCardStats,
     computeEmi,
     computeLoanStats,
+    getUpcomingDues,
+    detectRecurring,
+    computePrepaymentSavings,
     computeSummary,
     exportCsv,
     downloadFile

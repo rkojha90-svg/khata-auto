@@ -97,6 +97,7 @@
       transactions: 'navTransactions',
       cards: 'navCards',
       loans: 'navLoans',
+      reports: 'navReports',
       android: 'navAndroid',
       settings: 'navSettings'
     };
@@ -168,6 +169,26 @@
   }
 
   function renderDashboard() {
+    // Upcoming dues alert banner
+    const dues = Store.getUpcomingDues(state);
+    const urgentSoon = dues.filter((d) => d.daysLeft <= 7);
+    const slot = $('dueBannerSlot');
+    if (urgentSoon.length > 0) {
+      const nearest = urgentSoon[0];
+      const totalSoon = urgentSoon.reduce((s, d) => s + d.amount, 0);
+      slot.innerHTML = `<div class="due-banner">
+        <div>
+          <span class="due-badge ${nearest.urgency}">${nearest.daysLeft === 0 ? 'Due Today!' : `In ${nearest.daysLeft}d`}</span>
+          <strong style="margin-left:8px;">${esc(nearest.title)}</strong> (${fmtINR(nearest.amount)})
+          ${urgentSoon.length > 1 ? ` • +${urgentSoon.length - 1} more bill(s) in 7d (Total ${fmtINR(totalSoon)})` : ''}
+        </div>
+        <button class="btn btn-sm" id="btnBannerReports">View Bills →</button>
+      </div>`;
+      $('btnBannerReports').onclick = () => switchView('reports');
+    } else {
+      slot.innerHTML = '';
+    }
+
     const sum = Store.computeSummary(state, currentMonth);
     $('kpiIncome').textContent = fmtINR(sum.income);
     $('kpiExpense').textContent = fmtINR(sum.expense);
@@ -511,12 +532,108 @@
     $('loanModal').classList.add('open');
   }
 
+  function renderReports() {
+    const dues = Store.getUpcomingDues(state);
+    const totalDue = dues.reduce((s, d) => s + d.amount, 0);
+    $('upcomingTotalText').textContent = `Total: ${fmtINR(totalDue)}`;
+    const duesBox = $('upcomingDuesList');
+    if (!dues.length) {
+      duesBox.innerHTML = `<div class="chart-empty">No upcoming Credit Card bills or Loan EMIs due! 🎉</div>`;
+    } else {
+      duesBox.innerHTML = `<div class="txn-list">${dues.map((d) => `
+        <div class="txn-item">
+          <div class="txn-ico">${d.kind === 'card' ? '💳' : '🏦'}</div>
+          <div class="txn-main">
+            <div class="txn-title">${esc(d.title)}</div>
+            <div class="txn-meta">
+              <span>${esc(d.subtitle)}</span>
+              <span>Due Day ${d.dueDay}</span>
+              <span class="due-badge ${d.urgency}">${d.daysLeft === 0 ? 'Today' : `${d.daysLeft}d left`}</span>
+            </div>
+          </div>
+          <div class="txn-right"><div class="txn-amt expense">${fmtINR(d.amount)}</div></div>
+        </div>
+      `).join('')}</div>`;
+    }
+
+    const rec = Store.detectRecurring(state.transactions);
+    const estMonthly = rec.reduce((s, r) => s + r.avgAmount, 0);
+    $('recurringTotalText').textContent = `Est. ${fmtINR(estMonthly)}/mo`;
+    const recBox = $('recurringList');
+    if (!rec.length) {
+      recBox.innerHTML = `<div class="chart-empty">Import more SMS / months to auto-detect recurring bills &amp; subscriptions.</div>`;
+    } else {
+      recBox.innerHTML = `<div class="txn-list">${rec.slice(0, 8).map((r) => `
+        <div class="txn-item">
+          <div class="txn-ico">${catIcon(r.category, 'expense')}</div>
+          <div class="txn-main">
+            <div class="txn-title">${esc(r.merchant)}</div>
+            <div class="txn-meta">
+              <span class="badge ${modeBadgeClass(r.mode)}">${esc(r.mode)}</span>
+              <span>${r.count}× recorded</span>
+              <span>Last: ${esc(r.lastDate)}</span>
+            </div>
+          </div>
+          <div class="txn-right"><div class="txn-amt expense">${fmtINR(r.avgAmount)}</div></div>
+        </div>
+      `).join('')}</div>`;
+    }
+
+    // Category budgets
+    const sum = Store.computeSummary(state, currentMonth);
+    const budgets = state.categoryBudgets || {};
+    const trackedCats = Object.keys(budgets);
+    $('catBudgetsBox').innerHTML = trackedCats.map((cat) => {
+      const limit = Math.max(0, Number(budgets[cat]) || 0);
+      const spent = Math.round(sum.byCategory[cat] || 0);
+      const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+      const color = pct >= 100 ? 'var(--expense)' : pct >= 75 ? 'var(--warning)' : 'var(--income)';
+      return `<div class="cat-budget-row">
+        <div class="cat-budget-top">
+          <span>${catIcon(cat, 'expense')} <strong>${esc(cat)}</strong> — ${fmtINR(spent)} spent (${pct}%)</span>
+          <span>Limit ₹ <input type="number" class="cat-budget-input" data-cb-cat="${esc(cat)}" value="${limit}" min="0" step="100" /></span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${color}"></div></div>
+      </div>`;
+    }).join('');
+
+    // Prepayment loan dropdown
+    const activeLoans = Store.computeLoanStats(state).filter((l) => !l.isClosed);
+    const sel = $('prepLoanSelect');
+    if (sel) {
+      sel.innerHTML = activeLoans.length
+        ? activeLoans.map((l) => `<option value="${esc(l.id)}">${esc(l.name)} (Rem: ${fmtINR(l.remainingPrincipal)})</option>`).join('')
+        : `<option value="">Add a Loan first</option>`;
+    }
+  }
+
+  function runPrepaymentCalc() {
+    const id = $('prepLoanSelect').value;
+    const extra = Math.max(0, Number($('prepExtraInput').value) || 0);
+    const out = $('prepResult');
+    if (!id) {
+      out.textContent = 'Pehle koi Loan / EMI add karo (ya Demo Loans dabao).';
+      return;
+    }
+    const ln = Store.computeLoanStats(state).find((l) => l.id === id);
+    if (!ln) return;
+    const res = Store.computePrepaymentSavings(ln.remainingPrincipal, ln.interestRate, ln.emi, extra);
+    if (!res) {
+      out.textContent = 'Extra amount EMI se interest cover nahi kar pa raha.';
+      return;
+    }
+    out.innerHTML = `Extra <strong>${fmtINR(extra)}/month</strong> pay karne par <strong>${esc(ln.name)}</strong>:
+      <strong style="color:var(--income);"> ${res.monthsSaved} months jaldi</strong> khatam hoga (${res.baseMonths} → ${res.newMonths} months)
+      aur approx <strong style="color:var(--income);">${fmtINR(res.interestSaved)} interest</strong> bachega! 🎉`;
+  }
+
   function renderAll() {
     populateMonthFilter();
     renderDashboard();
     renderTransactions();
     renderCards();
     renderLoans();
+    renderReports();
     renderSettings();
   }
 
@@ -779,8 +896,48 @@
       $('filterMode').value = 'all';
       $('filterCategory').value = 'all';
       $('filterSource').value = 'all';
+      document.querySelectorAll('[data-qchip]').forEach((c) => c.classList.toggle('active', c.dataset.qchip === 'all'));
       renderTransactions();
     };
+
+    // Quick Filter Chips
+    document.querySelectorAll('[data-qchip]').forEach((chip) => {
+      chip.onclick = () => {
+        document.querySelectorAll('[data-qchip]').forEach((c) => c.classList.toggle('active', c === chip));
+        const val = chip.dataset.qchip;
+        $('filterType').value = 'all';
+        $('filterMode').value = 'all';
+        $('filterCategory').value = 'all';
+        if (val === 'income') $('filterType').value = 'income';
+        else if (val === 'Loan & EMI') $('filterCategory').value = 'Loan & EMI';
+        else if (val !== 'all') $('filterMode').value = val;
+        renderTransactions();
+      };
+    });
+
+    // Reports actions & Prepayment Calc
+    $('btnPrintReport').onclick = () => window.print();
+    $('btnSaveCatBudgets').onclick = () => {
+      state.categoryBudgets = state.categoryBudgets || {};
+      document.querySelectorAll('[data-cb-cat]').forEach((inp) => {
+        state.categoryBudgets[inp.dataset.cbCat] = Math.max(0, Number(inp.value) || 0);
+      });
+      Store.saveState(state);
+      renderReports();
+      showToast('Category budgets saved!');
+    };
+    $('btnCalcPrepay').onclick = runPrepaymentCalc;
+
+    // Keyboard shortcuts: 'n' for quick add, 'Escape' closes modals
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (e.key === 'Escape') {
+        ['txnModal', 'cardModal', 'loanModal'].forEach((id) => $(id).classList.remove('open'));
+        return;
+      }
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+      if (e.key === 'n' || e.key === 'N') openTxnModal(null);
+    });
 
     // Export CSV
     const doExportAll = () => {

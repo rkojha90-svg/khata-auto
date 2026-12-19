@@ -27,6 +27,7 @@
         <button class="nav-btn" data-view="transactions"><span class="nav-ico">📒</span><span data-i18n="navTransactions">Hisab</span></button>
         <button class="nav-btn" data-view="cards"><span class="nav-ico">💳</span><span data-i18n="navCards">Cards</span></button>
         <button class="nav-btn" data-view="loans"><span class="nav-ico">🏦</span><span data-i18n="navLoans">Loans / EMI</span></button>
+        <button class="nav-btn" data-view="reports"><span class="nav-ico">📈</span><span data-i18n="navReports">Reports</span></button>
         <button class="nav-btn" data-view="android"><span class="nav-ico">🤖</span><span data-i18n="navAndroid">Android Auto</span></button>
         <button class="nav-btn" data-view="settings"><span class="nav-ico">⚙️</span><span data-i18n="navSettings">Settings</span></button>
       </nav>
@@ -58,6 +59,7 @@
       <main class="content">
         <!-- DASHBOARD -->
         <section class="view active" id="view-dashboard">
+          <div id="dueBannerSlot"></div>
           <div class="kpi-grid">
             <div class="kpi-card income">
               <div class="kpi-label"><span data-i18n="totalIncome">Total Income</span><span>↗</span></div>
@@ -209,6 +211,15 @@
                 <button class="btn btn-sm" id="btnExportFilteredCsv">⬇ Export CSV</button>
               </div>
             </div>
+            <div class="chip-strip" id="quickChips">
+              <button class="filter-chip active" data-qchip="all">All</button>
+              <button class="filter-chip" data-qchip="income">Income</button>
+              <button class="filter-chip" data-qchip="PhonePe">PhonePe</button>
+              <button class="filter-chip" data-qchip="Google Pay">GPay</button>
+              <button class="filter-chip" data-qchip="Credit Card">Credit Card</button>
+              <button class="filter-chip" data-qchip="Debit Card">Debit Card</button>
+              <button class="filter-chip" data-qchip="Loan & EMI">Loan &amp; EMI</button>
+            </div>
             <div class="filter-bar">
               <input type="search" class="input" id="searchInput" placeholder="Search merchant, bank, ref, note..." style="flex:1;min-width:190px;" />
               <select class="input" id="filterType">
@@ -288,6 +299,61 @@
             </div>
           </div>
           <div class="cc-grid" id="loansGrid"></div>
+
+          <!-- Prepayment Savings Calculator -->
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">💡 Loan Prepayment Savings Calculator</h3>
+                <p class="helper-note" style="margin:2px 0 0;">Har mahine thoda extra pay karne par kitna <strong>Interest</strong> aur kitne <strong>Months</strong> bach sakte hain!</p>
+              </div>
+            </div>
+            <div class="row-flex">
+              <select class="input" id="prepLoanSelect" style="min-width:200px;"></select>
+              <input type="number" class="input" id="prepExtraInput" value="2000" min="0" step="500" placeholder="Extra ₹ / month" style="width:160px;" />
+              <button class="btn btn-primary btn-sm" id="btnCalcPrepay">Calculate Savings</button>
+            </div>
+            <div id="prepResult" class="helper-note" style="margin-top:12px;font-size:13.5px;"></div>
+          </div>
+        </section>
+
+        <!-- REPORTS & ANALYTICS -->
+        <section class="view" id="view-reports">
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header" style="margin-bottom:4px;">
+              <div>
+                <h3 class="card-title" style="font-size:18px;">📈 Smart Reports, Bills &amp; Category Budgets</h3>
+                <p class="helper-note" style="margin:2px 0 0;">Upcoming Credit Card / Loan EMI bills, auto-detected subscriptions, category limits, aur printable PDF statement.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnPrintReport">🖨 Print / Save PDF</button>
+            </div>
+          </div>
+
+          <div class="grid-2-eq">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">📅 Upcoming Bills &amp; EMIs (Next 30 Days)</h3>
+                <strong id="upcomingTotalText" style="color:var(--warning);font-size:14px;">₹0</strong>
+              </div>
+              <div id="upcomingDuesList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">🔁 Recurring &amp; Subscriptions Detector</h3>
+                <strong id="recurringTotalText" style="color:var(--primary-hover);font-size:14px;">₹0/mo</strong>
+              </div>
+              <div id="recurringList"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🎯 Category Monthly Budgets</h3>
+              <button class="btn btn-sm" id="btnSaveCatBudgets">Save Limits</button>
+            </div>
+            <div id="catBudgetsBox"></div>
+          </div>
         </section>
 
         <!-- ANDROID AUTO-READER -->
