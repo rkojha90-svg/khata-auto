@@ -284,6 +284,39 @@
     };
   }
 
+  function invToRow(inv, userId) {
+    return {
+      id: inv.id,
+      user_id: userId,
+      name: inv.name,
+      asset_class: inv.assetClass || 'Mutual Fund',
+      platform: inv.platform || '',
+      quantity: Number(inv.quantity) || 0,
+      unit: inv.unit || 'units',
+      avg_price: Number(inv.avgPrice) || 0,
+      current_price: Number(inv.currentPrice) || 0,
+      invested: Number(inv.invested) || 0,
+      current_value: Number(inv.currentValue) || 0,
+      color: inv.color || '#6366f1'
+    };
+  }
+
+  function rowToInv(row) {
+    return {
+      id: row.id,
+      name: row.name,
+      assetClass: row.asset_class || 'Mutual Fund',
+      platform: row.platform || '',
+      quantity: Number(row.quantity) || 0,
+      unit: row.unit || 'units',
+      avgPrice: Number(row.avg_price) || 0,
+      currentPrice: Number(row.current_price) || 0,
+      invested: Number(row.invested) || 0,
+      currentValue: Number(row.current_value) || 0,
+      color: row.color || '#6366f1'
+    };
+  }
+
   async function pushLocalToCloud(state) {
     const session = await ensureFreshSession();
     const userId = session.user.id;
@@ -320,6 +353,15 @@
       });
     }
 
+    // 2c. Investments (MF, Stocks, Gold, Silver, FD/PPF) upsert
+    if (Array.isArray(state.investments) && state.investments.length > 0) {
+      await apiFetch('/rest/v1/khata_investments?on_conflict=user_id,id', {
+        method: 'POST',
+        headers: Object.assign({}, authHeader, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify(state.investments.map((x) => invToRow(x, userId)))
+      });
+    }
+
     // 3. Transactions upsert (ignore duplicates by user_id,signature)
     if (state.transactions.length > 0) {
       const chunkSize = 200;
@@ -340,10 +382,11 @@
     const session = await ensureFreshSession();
     const authHeader = { Authorization: `Bearer ${session.access_token}` };
 
-    const [settingsRows, cardRows, loanRows, txnRows] = await Promise.all([
+    const [settingsRows, cardRows, loanRows, invRows, txnRows] = await Promise.all([
       apiFetch('/rest/v1/khata_settings?select=*&limit=1', { method: 'GET', headers: authHeader }),
       apiFetch('/rest/v1/khata_cards?select=*&order=last4.asc', { method: 'GET', headers: authHeader }),
       apiFetch('/rest/v1/khata_loans?select=*&order=due_day.asc', { method: 'GET', headers: authHeader }).catch(() => []),
+      apiFetch('/rest/v1/khata_investments?select=*&order=asset_class.asc', { method: 'GET', headers: authHeader }).catch(() => []),
       apiFetch('/rest/v1/khata_transactions?select=*&order=date.desc,created_at.desc&limit=5000', { method: 'GET', headers: authHeader })
     ]);
 
@@ -364,6 +407,12 @@
       const localLoanMap = new Map((state.loans || []).map((l) => [l.id, l]));
       loanRows.forEach((row) => localLoanMap.set(row.id, rowToLoan(row)));
       state.loans = Array.from(localLoanMap.values());
+    }
+
+    if (Array.isArray(invRows) && invRows.length > 0) {
+      const localInvMap = new Map((state.investments || []).map((x) => [x.id, x]));
+      invRows.forEach((row) => localInvMap.set(row.id, rowToInv(row)));
+      state.investments = Array.from(localInvMap.values());
     }
 
     const incomingTxns = Array.isArray(txnRows) ? txnRows.map(rowToTx) : [];

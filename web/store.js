@@ -113,12 +113,147 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
         'Bills & Recharge': 3000
       },
       goals: [],
+      investments: [],
       customRules: [], // [{ keyword, category }]
       privacyBlur: false,
+      autoCloudSync: false,
       cards: createDefaultCards(),
       loans: [],
       transactions: []
     };
+  }
+
+  function createSampleInvestments() {
+    return [
+      { id: 'inv_mf_01', name: 'Nifty 50 Index Fund (SIP)', assetClass: 'Mutual Fund', platform: 'Groww', quantity: 620.5, unit: 'units', avgPrice: 145, currentPrice: 168, invested: 89973, currentValue: 104244, color: '#6366f1' },
+      { id: 'inv_eq_02', name: 'HDFC Bank Equity', assetClass: 'Stocks / Equity', platform: 'Zerodha', quantity: 25, unit: 'shares', avgPrice: 1580, currentPrice: 1790, invested: 39500, currentValue: 44750, color: '#3b82f6' },
+      { id: 'inv_gd_03', name: '24K Digital Gold / SGB', assetClass: 'Gold', platform: 'SafeGold / RBI', quantity: 10, unit: 'gm', avgPrice: 6850, currentPrice: 7850, invested: 68500, currentValue: 78500, color: '#f59e0b' },
+      { id: 'inv_sv_04', name: 'Fine Silver (999)', assetClass: 'Silver', platform: 'MMTC-PAMP', quantity: 500, unit: 'gm', avgPrice: 82, currentPrice: 96, invested: 41000, currentValue: 48000, color: '#94a3b8' },
+      { id: 'inv_fd_05', name: 'PPF / Fixed Deposit', assetClass: 'FD / PPF / NPS', platform: 'SBI', quantity: 1, unit: 'acct', avgPrice: 120000, currentPrice: 129600, invested: 120000, currentValue: 129600, color: '#10b981' }
+    ];
+  }
+
+  function computeInvestmentStats(state) {
+    const list = Array.isArray(state.investments) ? state.investments : [];
+    const byClass = {};
+    let totalInvested = 0;
+    let totalCurrent = 0;
+
+    const items = list.map((inv) => {
+      const qty = Math.max(0, Number(inv.quantity) || 0);
+      const avg = Math.max(0, Number(inv.avgPrice) || 0);
+      const cur = Math.max(0, Number(inv.currentPrice) || 0);
+      const invested = Number(inv.invested) > 0 && qty === 0 ? Number(inv.invested) : Math.round((qty > 0 ? qty * avg : Number(inv.invested) || 0) * 100) / 100;
+      const currentValue = Number(inv.currentValue) > 0 && qty === 0 ? Number(inv.currentValue) : Math.round((qty > 0 ? qty * cur : Number(inv.currentValue) || 0) * 100) / 100;
+      const gain = Math.round((currentValue - invested) * 100) / 100;
+      const gainPct = invested > 0 ? Math.round((gain / invested) * 1000) / 10 : 0;
+
+      totalInvested += invested;
+      totalCurrent += currentValue;
+      const cls = inv.assetClass || 'Other';
+      byClass[cls] = (byClass[cls] || 0) + currentValue;
+
+      return Object.assign({}, inv, { invested, currentValue, gain, gainPct });
+    });
+
+    const totalGain = Math.round((totalCurrent - totalInvested) * 100) / 100;
+    const totalGainPct = totalInvested > 0 ? Math.round((totalGain / totalInvested) * 1000) / 10 : 0;
+    return {
+      items,
+      totalInvested: round2(totalInvested),
+      totalCurrent: round2(totalCurrent),
+      totalGain,
+      totalGainPct,
+      byClass
+    };
+  }
+
+  function getIndianFY(dateStr) {
+    const d = dateStr ? new Date(dateStr) : new Date();
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1; // 1-12
+    const startYear = m >= 4 ? y : y - 1;
+    return `FY ${startYear}-${String(startYear + 1).slice(2)}`;
+  }
+
+  function getQuarterLabel(dateStr) {
+    const d = new Date(dateStr);
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    const fy = getIndianFY(dateStr);
+    if (m >= 4 && m <= 6) return `${fy} Q1 (Apr-Jun)`;
+    if (m >= 7 && m <= 9) return `${fy} Q2 (Jul-Sep)`;
+    if (m >= 10 && m <= 12) return `${fy} Q3 (Oct-Dec)`;
+    return `${fy} Q4 (Jan-Mar)`;
+  }
+
+  function getHalfYearLabel(dateStr) {
+    const m = new Date(dateStr).getMonth() + 1;
+    const fy = getIndianFY(dateStr);
+    return m >= 4 && m <= 9 ? `${fy} H1 (Apr-Sep)` : `${fy} H2 (Oct-Mar)`;
+  }
+
+  function getWeekKey(dateStr) {
+    const d = new Date(dateStr);
+    const day = d.getDay() || 7;
+    const monday = new Date(d);
+    monday.setDate(d.getDate() - day + 1);
+    return 'Wk ' + monday.toISOString().slice(0, 10);
+  }
+
+  function buildPeriodReport(transactions, granularity) {
+    const buckets = {};
+    const investCats = new Set(['Mutual Fund & Stocks', 'Gold & Silver', 'Investment & EMI']);
+
+    (transactions || []).forEach((tx) => {
+      if (!tx.date || tx.type === 'cc_payment') return;
+      let key = tx.date;
+      if (granularity === 'daily') key = tx.date;
+      else if (granularity === 'weekly') key = getWeekKey(tx.date);
+      else if (granularity === 'monthly') key = tx.date.slice(0, 7);
+      else if (granularity === 'quarterly') key = getQuarterLabel(tx.date);
+      else if (granularity === 'halfyearly') key = getHalfYearLabel(tx.date);
+      else if (granularity === 'fy') key = getIndianFY(tx.date);
+
+      if (!buckets[key]) buckets[key] = { period: key, income: 0, expense: 0, invested: 0, emi: 0, ccSpend: 0, count: 0 };
+      const b = buckets[key];
+      b.count++;
+      if (tx.type === 'income') b.income += tx.amount;
+      else {
+        b.expense += tx.amount;
+        if (investCats.has(tx.category)) b.invested += tx.amount;
+        if (tx.category === 'Loan & EMI') b.emi += tx.amount;
+        if (tx.mode === 'Credit Card') b.ccSpend += tx.amount;
+      }
+    });
+
+    const rows = Object.values(buckets).sort((a, b) => b.period.localeCompare(a.period)).map((b) => {
+      const net = round2(b.income - b.expense);
+      const rate = b.income > 0 ? Math.round((net / b.income) * 100) : 0;
+      return Object.assign({}, b, {
+        income: round2(b.income),
+        expense: round2(b.expense),
+        invested: round2(b.invested),
+        emi: round2(b.emi),
+        ccSpend: round2(b.ccSpend),
+        net,
+        savingsRate: rate
+      });
+    });
+
+    const totals = rows.reduce((acc, r) => {
+      acc.income += r.income;
+      acc.expense += r.expense;
+      acc.invested += r.invested;
+      acc.emi += r.emi;
+      acc.ccSpend += r.ccSpend;
+      acc.count += r.count;
+      return acc;
+    }, { income: 0, expense: 0, invested: 0, emi: 0, ccSpend: 0, count: 0 });
+    totals.net = round2(totals.income - totals.expense);
+    totals.savingsRate = totals.income > 0 ? Math.round((totals.net / totals.income) * 100) : 0;
+
+    return { granularity, rows, totals };
   }
 
   function createSampleGoals() {
@@ -151,6 +286,7 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
         cards: Array.isArray(parsed.cards) ? parsed.cards : createDefaultCards(),
         loans: Array.isArray(parsed.loans) ? parsed.loans : [],
         goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+        investments: Array.isArray(parsed.investments) ? parsed.investments : [],
         customRules: Array.isArray(parsed.customRules) ? parsed.customRules : [],
         categoryBudgets: parsed.categoryBudgets && typeof parsed.categoryBudgets === 'object' ? parsed.categoryBudgets : def.categoryBudgets,
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
@@ -439,6 +575,7 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     createDefaultState,
     createSampleLoans,
     createSampleGoals,
+    createSampleInvestments,
     applyCustomRules,
     loadState,
     saveState,
@@ -446,6 +583,9 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     computeCardStats,
     computeEmi,
     computeLoanStats,
+    computeInvestmentStats,
+    buildPeriodReport,
+    getIndianFY,
     getUpcomingDues,
     detectRecurring,
     computePrepaymentSavings,

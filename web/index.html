@@ -27,6 +27,7 @@
         <button class="nav-btn" data-view="transactions"><span class="nav-ico">📒</span><span data-i18n="navTransactions">Hisab</span></button>
         <button class="nav-btn" data-view="cards"><span class="nav-ico">💳</span><span data-i18n="navCards">Cards</span></button>
         <button class="nav-btn" data-view="loans"><span class="nav-ico">🏦</span><span data-i18n="navLoans">Loans / EMI</span></button>
+        <button class="nav-btn" data-view="wealth"><span class="nav-ico">💎</span><span data-i18n="navWealth">Investments</span></button>
         <button class="nav-btn" data-view="reports"><span class="nav-ico">📈</span><span data-i18n="navReports">Reports</span></button>
         <button class="nav-btn" data-view="android"><span class="nav-ico">🤖</span><span data-i18n="navAndroid">Android Auto</span></button>
         <button class="nav-btn" data-view="settings"><span class="nav-ico">⚙️</span><span data-i18n="navSettings">Settings</span></button>
@@ -51,6 +52,7 @@
           </select>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-sm bell-btn" id="btnNotifBell" title="Due Date Alerts">🔔<span class="bell-count" id="bellCount" style="display:none;">0</span></button>
           <button class="btn btn-sm" id="btnPrivacyBlur" title="Hide / Show ₹ amounts">👁 Hide</button>
           <button class="btn btn-sm" id="btnDemoSms">✨ <span data-i18n="loadDemo">Demo SMS Test</span></button>
           <button class="btn btn-primary btn-sm" id="btnQuickAdd" data-i18n="quickAdd">+ Entry</button>
@@ -325,17 +327,96 @@
           </div>
         </section>
 
+        <!-- WEALTH & INVESTMENTS (MF, STOCKS, GOLD, SILVER, FD/PPF) -->
+        <section class="view" id="view-wealth">
+          <div class="kpi-grid">
+            <div class="kpi-card balance">
+              <div class="kpi-label"><span>Total Invested</span><span>💼</span></div>
+              <div class="kpi-value" id="invKpiInvested">₹0</div>
+              <div class="kpi-sub">MF, Stocks, Gold, Silver, FD</div>
+            </div>
+            <div class="kpi-card income">
+              <div class="kpi-label"><span>Current Value</span><span>💎</span></div>
+              <div class="kpi-value" id="invKpiCurrent">₹0</div>
+              <div class="kpi-sub">Manual / updated holdings</div>
+            </div>
+            <div class="kpi-card cards">
+              <div class="kpi-label"><span>Total P&amp;L</span><span>↗</span></div>
+              <div class="kpi-value" id="invKpiGain">₹0</div>
+              <div class="kpi-sub" id="invKpiGainPct">0% overall return</div>
+            </div>
+            <div class="kpi-card expense">
+              <div class="kpi-label"><span>Holdings Count</span><span>📊</span></div>
+              <div class="kpi-value" id="invKpiCount">0</div>
+              <div class="kpi-sub">All asset classes in 1 place</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title" style="font-size:17px;">All-in-One Wealth Marketplace Tracker</h3>
+                  <p class="helper-note" style="margin:2px 0 0;">Mutual Funds (SIP), Stocks / Securities, Gold, Silver, FD/PPF/NPS — sab ek jagah track karo! <em>(Note: Live market API connect nahi hai — current price/value aap khud update kar sakte ho.)</em></p>
+                </div>
+                <div class="row-flex">
+                  <button class="btn btn-sm" id="btnDemoInvestments">✨ Demo Portfolio</button>
+                  <button class="btn btn-primary btn-sm" id="btnAddInv">+ Add Holding</button>
+                </div>
+              </div>
+              <div class="chip-strip" id="invChips">
+                <button class="filter-chip active" data-ichip="all">All</button>
+                <button class="filter-chip" data-ichip="Mutual Fund">Mutual Fund</button>
+                <button class="filter-chip" data-ichip="Stocks / Equity">Stocks</button>
+                <button class="filter-chip" data-ichip="Gold">Gold</button>
+                <button class="filter-chip" data-ichip="Silver">Silver</button>
+                <button class="filter-chip" data-ichip="FD / PPF / NPS">FD/PPF</button>
+              </div>
+              <div id="invList"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Asset Allocation</h3>
+              </div>
+              <div id="chartAssetAlloc"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- REPORTS & ANALYTICS -->
         <section class="view" id="view-reports">
           <div class="card" style="margin-bottom:16px;">
             <div class="card-header" style="margin-bottom:4px;">
               <div>
                 <h3 class="card-title" style="font-size:18px;">📈 Smart Reports, Net Worth, Goals &amp; Bills</h3>
-                <p class="helper-note" style="margin:2px 0 0;">Net Worth summary, Savings Goals, Upcoming CC/EMI bills, auto-detected subscriptions, category limits, aur printable PDF statement.</p>
+                <p class="helper-note" style="margin:2px 0 0;">Daily / Weekly / Monthly / Quarterly / Half-Yearly / Annual FY reports, Net Worth, Savings Goals &amp; Bills.</p>
               </div>
-              <button class="btn btn-primary btn-sm" id="btnPrintReport">🖨 Print / Save PDF</button>
+              <div class="row-flex">
+                <button class="btn btn-sm" id="btnEnableBrowserNotifs">🔔 Enable Due Alerts</button>
+                <button class="btn btn-primary btn-sm" id="btnPrintReport">🖨 Print / Save PDF</button>
+              </div>
             </div>
             <div class="nw-grid" id="netWorthGrid"></div>
+          </div>
+
+          <!-- ALL-PERIOD FINANCIAL STATEMENTS -->
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🗓 All-Period Financial Statements (Indian FY Apr–Mar)</h3>
+                <p class="helper-note" style="margin:2px 0 0;">Daily, Weekly, Monthly, Quarterly, Half-Yearly, aur Annual / FY report ek click mein!</p>
+              </div>
+              <button class="btn btn-sm" id="btnExportPeriodCsv">⬇ Export Report CSV</button>
+            </div>
+            <div class="chip-strip" id="periodChips">
+              <button class="filter-chip" data-period="daily">Daily</button>
+              <button class="filter-chip" data-period="weekly">Weekly</button>
+              <button class="filter-chip active" data-period="monthly">Monthly</button>
+              <button class="filter-chip" data-period="quarterly">Quarterly</button>
+              <button class="filter-chip" data-period="halfyearly">Half-Yearly</button>
+              <button class="filter-chip" data-period="fy">Annual / FY</button>
+            </div>
+            <div class="report-table-wrap" id="periodReportBox"></div>
           </div>
 
           <div class="card" style="margin-bottom:16px;">
@@ -521,6 +602,7 @@
                 <button class="btn btn-success btn-sm" id="btnSbSyncNow">🔄 Two-Way Sync Now</button>
                 <button class="btn btn-sm" id="btnSbPush">⬆ Push Local → Cloud</button>
                 <button class="btn btn-sm" id="btnSbPull">⬇ Pull Cloud → Local</button>
+                <label class="btn btn-sm" style="cursor:pointer;"><input type="checkbox" id="chkAutoCloudSync" /> ⚡ Live Auto-Sync (60s)</label>
                 <button class="btn btn-danger btn-sm" id="btnSbSignOut">Sign Out</button>
               </div>
             </div>
@@ -761,6 +843,81 @@
         <div class="row-flex" style="margin-top:16px;justify-content:flex-end;">
           <button type="button" class="btn" id="cancelGoalModal">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Live Notification Popover -->
+  <div class="notif-popover" id="notifPopover">
+    <div class="modal-head" style="margin-bottom:10px;">
+      <h3 style="font-size:15px;">🔔 Real-Time Alerts &amp; Due Dates</h3>
+      <button class="icon-btn" id="closeNotifPopover">✕</button>
+    </div>
+    <div id="notifPopoverList"></div>
+    <div class="row-flex" style="margin-top:10px;">
+      <button class="btn btn-primary btn-sm" id="btnPopEnableNotifs" style="flex:1;justify-content:center;">Enable OS Alerts</button>
+    </div>
+  </div>
+
+  <!-- Add / Edit Investment Holding Modal -->
+  <div class="modal-backdrop" id="invModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="invModalTitle">Add Investment Holding</h3>
+        <button class="icon-btn" id="closeInvModal" style="font-size:20px;">✕</button>
+      </div>
+      <form id="invForm">
+        <input type="hidden" id="invId" />
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Holding Name *</label>
+            <input type="text" class="input" id="invName" required placeholder="Nifty 50 Index Fund / 24K Gold" />
+          </div>
+          <div class="form-group">
+            <label>Asset Class</label>
+            <select class="input" id="invClass">
+              <option value="Mutual Fund">Mutual Fund</option>
+              <option value="Stocks / Equity">Stocks / Equity</option>
+              <option value="Gold">Gold</option>
+              <option value="Silver">Silver</option>
+              <option value="FD / PPF / NPS">FD / PPF / NPS</option>
+              <option value="Other Asset">Other Asset</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Platform / Broker</label>
+            <input type="text" class="input" id="invPlatform" placeholder="Groww / Zerodha / SafeGold" />
+          </div>
+          <div class="form-group">
+            <label>Quantity (units / shares / gm)</label>
+            <input type="number" class="input" id="invQty" value="1" min="0" step="0.001" />
+          </div>
+          <div class="form-group">
+            <label>Unit</label>
+            <select class="input" id="invUnit">
+              <option value="units">units</option>
+              <option value="shares">shares</option>
+              <option value="gm">gm</option>
+              <option value="acct">acct</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Avg Buy Price (₹) *</label>
+            <input type="number" class="input" id="invAvg" required min="0" step="0.01" placeholder="145" />
+          </div>
+          <div class="form-group">
+            <label>Current Price (₹) *</label>
+            <input type="number" class="input" id="invCur" required min="0" step="0.01" placeholder="168" />
+          </div>
+          <div class="form-group full">
+            <label>Color</label>
+            <input type="color" class="input" id="invColor" value="#6366f1" style="height:40px;padding:3px;" />
+          </div>
+        </div>
+        <div class="row-flex" style="margin-top:16px;justify-content:flex-end;">
+          <button type="button" class="btn" id="cancelInvModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Holding</button>
         </div>
       </form>
     </div>

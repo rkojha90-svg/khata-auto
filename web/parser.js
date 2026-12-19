@@ -67,7 +67,15 @@
     { name: 'CASHe', re: /\bcashe\b/i },
     { name: 'Kissht', re: /\bkissht\b/i },
     { name: 'Home Credit', re: /\bhome\s*credit\b/i },
-    { name: 'Aditya Birla Finance', re: /\baditya\s*birla\b|\babfl\b/i }
+    { name: 'Aditya Birla Finance', re: /\baditya\s*birla\b|\babfl\b/i },
+    { name: 'Zerodha', re: /\bzerodha|\bkite\b|\bcoin\b/i },
+    { name: 'Groww', re: /\bgroww\b/i },
+    { name: 'Upstox', re: /\bupstox\b/i },
+    { name: 'Angel One', re: /\bangel\s*(?:one|broking)\b/i },
+    { name: 'INDmoney', re: /\bindmoney\b/i },
+    { name: 'Kuvera', re: /\bkuvera\b/i },
+    { name: 'CAMS / KFintech', re: /\bcams\b|\bkfintech\b|\bkarvy\b/i },
+    { name: 'MMTC-PAMP / SafeGold', re: /\bmmtc[\-\s]?pamp|\bsafegold|\bjar\s*app|\bgullak\b/i }
   ];
 
   const CATEGORY_RULES = [
@@ -84,7 +92,9 @@
     { cat: 'Rent & Housing', re: /\b(?:rent|nobroker|brokerage|maintenance|society|house help|maid|cook)\b/i },
     { cat: 'Entertainment', re: /\b(?:netflix|hotstar|prime video|spotify|youtube|bookmyshow|pvr|inox|cinema|movie|game|steam|playstation|sonyliv|zee5)\b/i },
     { cat: 'Medical & Health', re: /\b(?:apollo|pharmeasy|1mg|tata 1mg|netmeds|medplus|hospital|clinic|doctor|pharmacy|chemist|diagnostic|lab|health|cult\.fit|gym)\b/i },
-    { cat: 'Investment & EMI', re: /\b(?:zerodha|groww|upstox|sip|mutual fund|ppf|nps|rd\b|fd\b|insurance|lic|policybazaar)\b/i },
+    { cat: 'Gold & Silver', re: /\b(?:gold|digital\s*gold|sgb|sovereign\s*gold|silver|mmtc[\-\s]?pamp|safegold|jar\s*app|gullak|gold\s*etf|silver\s*etf|tanishq|malabar|kalyan\s*jewel)\b/i },
+    { cat: 'Mutual Fund & Stocks', re: /\b(?:mutual\s*fund|sip\b|elss|zerodha|groww|upstox|angel\s*one|indmoney|kuvera|cams\b|kfintech|nav\s*rs|allotted\s*units|folio|demat|nse\b|bse\b|equity|shares?\s*bought|etf\b|ipo\b)\b/i },
+    { cat: 'Investment & EMI', re: /\b(?:ppf|nps|rd\b|fd\b|fixed\s*deposit|insurance|lic|policybazaar)\b/i },
     { cat: 'ATM / Cash', re: /\b(?:atm|cash wdl|cash withdrawal|self withdrawal)\b/i },
     { cat: 'Transfer', re: /\b(?:neft|rtgs|imps|self transfer|own account)\b/i }
   ];
@@ -112,6 +122,8 @@
     'Entertainment',
     'Medical & Health',
     'Loan & EMI',
+    'Mutual Fund & Stocks',
+    'Gold & Silver',
     'Investment & EMI',
     'ATM / Cash',
     'CC Bill Payment',

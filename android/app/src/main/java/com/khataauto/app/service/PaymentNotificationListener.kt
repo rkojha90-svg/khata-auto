@@ -38,7 +38,14 @@ class PaymentNotificationListener : NotificationListenerService() {
         "com.whizdm.moneyview.loans", // MoneyView
         "com.kreditbee.android", // KreditBee
         "com.muthootfinance.muthoot", // Muthoot Finance
-        "com.earlysalary.android" // Fibe / EarlySalary
+        "com.earlysalary.android", // Fibe / EarlySalary
+        "com.nextbillion.groww", // Groww
+        "com.zerodha.kite3", // Zerodha Kite
+        "com.zerodha.coin", // Zerodha Coin
+        "in.upstox.app", // Upstox
+        "com.msf.angelmobile", // Angel One
+        "in.indwealth", // INDmoney
+        "com.jar.app" // Jar Gold
     )
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {

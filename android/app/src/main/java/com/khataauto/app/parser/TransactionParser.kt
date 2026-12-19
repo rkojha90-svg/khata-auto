@@ -67,7 +67,13 @@ object TransactionParser {
         "Fibe" to Regex("\\b(fibe|earlysalary)\\b", RegexOption.IGNORE_CASE),
         "CASHe" to Regex("\\bcashe\\b", RegexOption.IGNORE_CASE),
         "Kissht" to Regex("\\bkissht\\b", RegexOption.IGNORE_CASE),
-        "Home Credit" to Regex("\\bhome\\s*credit\\b", RegexOption.IGNORE_CASE)
+        "Home Credit" to Regex("\\bhome\\s*credit\\b", RegexOption.IGNORE_CASE),
+        "Zerodha" to Regex("\\b(zerodha|kite|coin)\\b", RegexOption.IGNORE_CASE),
+        "Groww" to Regex("\\bgroww\\b", RegexOption.IGNORE_CASE),
+        "Upstox" to Regex("\\bupstox\\b", RegexOption.IGNORE_CASE),
+        "Angel One" to Regex("\\bangel\\s*(one|broking)\\b", RegexOption.IGNORE_CASE),
+        "INDmoney" to Regex("\\bindmoney\\b", RegexOption.IGNORE_CASE),
+        "MMTC-PAMP / SafeGold" to Regex("\\b(mmtc[\\-\\s]?pamp|safegold|jar\\s*app|gullak)\\b", RegexOption.IGNORE_CASE)
     )
 
     private val categoryRules = listOf(
@@ -84,7 +90,9 @@ object TransactionParser {
         "Rent & Housing" to Regex("\\b(rent|nobroker|maintenance|society|maid)\\b", RegexOption.IGNORE_CASE),
         "Entertainment" to Regex("\\b(netflix|hotstar|prime video|spotify|youtube|bookmyshow|pvr|inox|cinema|movie)\\b", RegexOption.IGNORE_CASE),
         "Medical & Health" to Regex("\\b(apollo|pharmeasy|1mg|netmeds|medplus|hospital|clinic|doctor|pharmacy|gym)\\b", RegexOption.IGNORE_CASE),
-        "Investment & EMI" to Regex("\\b(zerodha|groww|upstox|sip|mutual fund|ppf|nps|insurance|lic)\\b", RegexOption.IGNORE_CASE),
+        "Gold & Silver" to Regex("\\b(gold|digital\\s*gold|sgb|sovereign\\s*gold|silver|mmtc[\\-\\s]?pamp|safegold|jar\\s*app|gullak|gold\\s*etf|silver\\s*etf)\\b", RegexOption.IGNORE_CASE),
+        "Mutual Fund & Stocks" to Regex("\\b(mutual\\s*fund|sip\\b|elss|zerodha|groww|upstox|angel\\s*one|indmoney|kuvera|cams\\b|kfintech|nav\\s*rs|allotted\\s*units|folio|demat|nse\\b|bse\\b|equity|etf\\b|ipo\\b)\\b", RegexOption.IGNORE_CASE),
+        "Investment & EMI" to Regex("\\b(ppf|nps|insurance|lic|fixed\\s*deposit)\\b", RegexOption.IGNORE_CASE),
         "ATM / Cash" to Regex("\\b(atm|cash wdl|cash withdrawal)\\b", RegexOption.IGNORE_CASE)
     )
 

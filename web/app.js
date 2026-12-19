@@ -14,6 +14,9 @@
   let parsedPreview = [];
   let previewSkipped = [];
   let selectedTxnType = 'expense';
+  let activePeriod = 'monthly';
+  let activeInvFilter = 'all';
+  let autoSyncTimer = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -52,6 +55,8 @@
       'Entertainment': '🎬',
       'Medical & Health': '💊',
       'Loan & EMI': '🏦',
+      'Mutual Fund & Stocks': '📈',
+      'Gold & Silver': '🪙',
       'Investment & EMI': '📈',
       'ATM / Cash': '🏧',
       'CC Bill Payment': '💳',
@@ -101,6 +106,7 @@
       transactions: 'navTransactions',
       cards: 'navCards',
       loans: 'navLoans',
+      wealth: 'navWealth',
       reports: 'navReports',
       android: 'navAndroid',
       settings: 'navSettings'
@@ -560,23 +566,214 @@
     $('loanModal').classList.add('open');
   }
 
+  function renderWealth() {
+    const stats = Store.computeInvestmentStats(state);
+    $('invKpiInvested').textContent = fmtINR(stats.totalInvested);
+    $('invKpiCurrent').textContent = fmtINR(stats.totalCurrent);
+    $('invKpiGain').textContent = `${stats.totalGain >= 0 ? '+' : ''}${fmtINR(stats.totalGain)}`;
+    $('invKpiGain').style.color = stats.totalGain >= 0 ? 'var(--income)' : 'var(--expense)';
+    $('invKpiGainPct').textContent = `${stats.totalGainPct >= 0 ? '+' : ''}${stats.totalGainPct}% overall return`;
+    $('invKpiCount').textContent = stats.items.length;
+
+    Charts.renderDonut($('chartAssetAlloc'), stats.byClass);
+
+    const visible = activeInvFilter === 'all'
+      ? stats.items
+      : stats.items.filter((x) => x.assetClass === activeInvFilter);
+    const box = $('invList');
+    if (!visible.length) {
+      box.innerHTML = `<div class="chart-empty">No holdings in this view. Click <strong>✨ Demo Portfolio</strong> or <strong>+ Add Holding</strong>!</div>`;
+      return;
+    }
+    const ico = (cls) => ({ 'Mutual Fund': '📈', 'Stocks / Equity': '🏛️', 'Gold': '🥇', 'Silver': '🥈', 'FD / PPF / NPS': '🏦' })[cls] || '💎';
+    box.innerHTML = `<div class="txn-list">${visible.map((x) => `
+      <div class="txn-item">
+        <div class="txn-ico">${ico(x.assetClass)}</div>
+        <div class="txn-main">
+          <div class="txn-title">${esc(x.name)}</div>
+          <div class="txn-meta">
+            <span class="badge">${esc(x.assetClass)}</span>
+            ${x.platform ? `<span>${esc(x.platform)}</span>` : ''}
+            <span>${x.quantity} ${esc(x.unit || 'units')} @ ₹${Number(x.currentPrice).toLocaleString('en-IN')}</span>
+          </div>
+        </div>
+        <div class="txn-right">
+          <div class="txn-amt income">${fmtINR(x.currentValue)}</div>
+          <div class="${x.gain >= 0 ? 'gain-pos' : 'gain-neg'}" style="font-size:11.5px;">${x.gain >= 0 ? '+' : ''}${fmtINR(x.gain)} (${x.gainPct}%)</div>
+          <div class="txn-actions">
+            <button class="icon-btn" data-edit-inv="${esc(x.id)}" title="Edit / Update Price">✎</button>
+            <button class="icon-btn" data-del-inv="${esc(x.id)}" title="Delete">🗑</button>
+          </div>
+        </div>
+      </div>
+    `).join('')}</div>`;
+    box.querySelectorAll('[data-edit-inv]').forEach((b) => { b.onclick = () => openInvModal(b.dataset.editInv); });
+    box.querySelectorAll('[data-del-inv]').forEach((b) => {
+      b.onclick = () => {
+        state.investments = (state.investments || []).filter((i) => i.id !== b.dataset.delInv);
+        Store.saveState(state);
+        renderAll();
+        showToast('Holding removed');
+      };
+    });
+  }
+
+  function openInvModal(editId) {
+    $('invForm').reset();
+    $('invId').value = '';
+    if (editId) {
+      const x = (state.investments || []).find((i) => i.id === editId);
+      if (!x) return;
+      $('invModalTitle').textContent = 'Edit Holding / Update Price';
+      $('invId').value = x.id;
+      $('invName').value = x.name;
+      $('invClass').value = x.assetClass || 'Mutual Fund';
+      $('invPlatform').value = x.platform || '';
+      $('invQty').value = x.quantity;
+      $('invUnit').value = x.unit || 'units';
+      $('invAvg').value = x.avgPrice;
+      $('invCur').value = x.currentPrice;
+      $('invColor').value = x.color || '#6366f1';
+    } else {
+      $('invModalTitle').textContent = 'Add Investment Holding';
+    }
+    $('invModal').classList.add('open');
+  }
+
+  function renderPeriodReport() {
+    const rep = Store.buildPeriodReport(state.transactions, activePeriod);
+    const box = $('periodReportBox');
+    if (!box) return;
+    if (!rep.rows.length) {
+      box.innerHTML = `<div class="chart-empty">Add or import transactions to generate financial reports.</div>`;
+      return;
+    }
+    box.innerHTML = `<table class="report-table">
+      <thead>
+        <tr>
+          <th>Period</th><th>Income</th><th>Expense</th><th>EMI</th><th>Invested</th><th>CC Spend</th><th>Net</th><th>Savings %</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rep.rows.map((r) => `<tr>
+          <td><strong>${esc(r.period)}</strong> <small style="color:var(--text-muted)">(${r.count})</small></td>
+          <td class="gain-pos">${fmtINR(r.income)}</td>
+          <td class="gain-neg">${fmtINR(r.expense)}</td>
+          <td>${fmtINR(r.emi)}</td>
+          <td>${fmtINR(r.invested)}</td>
+          <td>${fmtINR(r.ccSpend)}</td>
+          <td class="${r.net >= 0 ? 'gain-pos' : 'gain-neg'}">${fmtINR(r.net)}</td>
+          <td>${r.savingsRate}%</td>
+        </tr>`).join('')}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>TOTAL (${rep.totals.count})</td>
+          <td class="gain-pos">${fmtINR(rep.totals.income)}</td>
+          <td class="gain-neg">${fmtINR(rep.totals.expense)}</td>
+          <td>${fmtINR(rep.totals.emi)}</td>
+          <td>${fmtINR(rep.totals.invested)}</td>
+          <td>${fmtINR(rep.totals.ccSpend)}</td>
+          <td class="${rep.totals.net >= 0 ? 'gain-pos' : 'gain-neg'}">${fmtINR(rep.totals.net)}</td>
+          <td>${rep.totals.savingsRate}%</td>
+        </tr>
+      </tfoot>
+    </table>`;
+  }
+
+  function renderNotifCenter() {
+    const dues = Store.getUpcomingDues(state);
+    const alerts = dues.filter((d) => d.daysLeft <= 7).map((d) => ({
+      ico: d.kind === 'card' ? '💳' : '🏦',
+      title: d.title,
+      meta: `${d.daysLeft === 0 ? 'Due Today!' : `Due in ${d.daysLeft}d`} • ${d.subtitle}`,
+      amt: fmtINR(d.amount),
+      urgency: d.urgency
+    }));
+    const sum = Store.computeSummary(state, currentMonth);
+    const budget = Math.max(1, Number(state.monthlyBudget) || 45000);
+    if (sum.expense >= budget * 0.8) {
+      alerts.push({
+        ico: '⚠️',
+        title: sum.expense >= budget ? 'Monthly Budget Exceeded!' : 'Budget 80%+ Used',
+        meta: `${fmtINR(sum.expense)} / ${fmtINR(budget)}`,
+        amt: `${Math.round((sum.expense / budget) * 100)}%`,
+        urgency: sum.expense >= budget ? 'urgent' : 'soon'
+      });
+    }
+    const badge = $('bellCount');
+    if (badge) {
+      badge.textContent = alerts.length;
+      badge.style.display = alerts.length > 0 ? 'inline-grid' : 'none';
+    }
+    const list = $('notifPopoverList');
+    if (list) {
+      list.innerHTML = alerts.length
+        ? `<div class="txn-list">${alerts.map((a) => `<div class="txn-item" style="padding:10px;">
+            <div class="txn-ico" style="width:32px;height:32px;font-size:15px;">${a.ico}</div>
+            <div class="txn-main"><div class="txn-title" style="font-size:13px;">${esc(a.title)}</div><div class="txn-meta">${esc(a.meta)}</div></div>
+            <span class="due-badge ${a.urgency}">${esc(a.amt)}</span>
+          </div>`).join('')}</div>`
+        : `<div class="chart-empty" style="padding:18px 8px;">No urgent bills or budget alerts! 🎉</div>`;
+    }
+  }
+
+  function requestAndFireDueNotifications() {
+    if (!('Notification' in window)) {
+      return showToast('Browser does not support desktop notifications', true);
+    }
+    Notification.requestPermission().then((perm) => {
+      if (perm !== 'granted') {
+        return showToast('Notification permission denied', true);
+      }
+      const dueSoon = Store.getUpcomingDues(state).filter((d) => d.daysLeft <= 7);
+      if (!dueSoon.length) {
+        new Notification('KhataAuto Alerts Enabled', { body: 'No Credit Card or Loan EMI bills due in the next 7 days!' });
+      } else {
+        const first = dueSoon[0];
+        new Notification(`KhataAuto: ${first.title}`, {
+          body: `${fmtINR(first.amount)} due ${first.daysLeft === 0 ? 'TODAY' : `in ${first.daysLeft} day(s)`} (+${dueSoon.length - 1} more).`
+        });
+      }
+      showToast('Due date alerts enabled!');
+    });
+  }
+
+  function setupAutoCloudSyncTimer() {
+    clearInterval(autoSyncTimer);
+    if (!state.autoCloudSync) return;
+    autoSyncTimer = setInterval(async () => {
+      const session = SB && SB.loadSession();
+      if (!session || !session.user) return;
+      try {
+        const res = await SB.twoWaySync(state);
+        if (res.addedNew > 0) {
+          renderAll();
+          showToast(`Live sync: +${res.addedNew} new transaction(s)!`);
+        }
+      } catch (_) {}
+    }, 60000);
+  }
+
   function renderReports() {
-    // Net Worth Breakdown
+    // Net Worth Breakdown (NOW INCLUDES INVESTMENTS!)
     const sumNW = Store.computeSummary(state, 'all');
     const goalsList = Array.isArray(state.goals) ? state.goals : [];
     const goalsSaved = goalsList.reduce((s, g) => s + (Number(g.saved) || 0), 0);
+    const invStats = Store.computeInvestmentStats(state);
     const loansLeft = sumNW.loanStats.reduce((s, l) => s + l.remainingPrincipal, 0);
     const liabilities = sumNW.totalCardDue + loansLeft;
-    const netWorth = Math.round(sumNW.bankBalance + goalsSaved - liabilities);
+    const netWorth = Math.round(sumNW.bankBalance + goalsSaved + invStats.totalCurrent - liabilities);
     const nwEl = $('netWorthGrid');
     if (nwEl) {
       nwEl.innerHTML = `
-        <div class="nw-box"><span>Liquid Bank Balance</span><strong style="color:var(--income)">${fmtINR(sumNW.bankBalance)}</strong></div>
-        <div class="nw-box"><span>Goals Saved</span><strong style="color:var(--info)">${fmtINR(goalsSaved)}</strong></div>
-        <div class="nw-box"><span>Total Liabilities (CC + Loans)</span><strong style="color:var(--expense)">${fmtINR(liabilities)}</strong></div>
+        <div class="nw-box"><span>Bank + Goals</span><strong style="color:var(--income)">${fmtINR(sumNW.bankBalance + goalsSaved)}</strong></div>
+        <div class="nw-box"><span>Investments (MF/Stock/Gold/Silver)</span><strong style="color:var(--info)">${fmtINR(invStats.totalCurrent)}</strong></div>
+        <div class="nw-box"><span>Liabilities (CC + Loans)</span><strong style="color:var(--expense)">${fmtINR(liabilities)}</strong></div>
         <div class="nw-box"><span>True Net Worth</span><strong id="netWorthTotal" style="color:${netWorth >= 0 ? 'var(--income)' : 'var(--expense)'}">${fmtINR(netWorth)}</strong></div>
       `;
     }
+    renderPeriodReport();
 
     // Savings Goals
     const gGrid = $('goalsGrid');
@@ -726,7 +923,9 @@
     renderTransactions();
     renderCards();
     renderLoans();
+    renderWealth();
     renderReports();
+    renderNotifCenter();
     renderSettings();
   }
 
@@ -1015,6 +1214,91 @@
 
     // Reports actions & Prepayment Calc
     $('btnPrintReport').onclick = () => window.print();
+    $('btnEnableBrowserNotifs').onclick = requestAndFireDueNotifications;
+    $('btnPopEnableNotifs').onclick = requestAndFireDueNotifications;
+    $('btnNotifBell').onclick = () => $('notifPopover').classList.toggle('open');
+    $('closeNotifPopover').onclick = () => $('notifPopover').classList.remove('open');
+
+    // Period Report Chips & Export
+    document.querySelectorAll('[data-period]').forEach((btn) => {
+      btn.onclick = () => {
+        activePeriod = btn.dataset.period;
+        document.querySelectorAll('[data-period]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderPeriodReport();
+      };
+    });
+    $('btnExportPeriodCsv').onclick = () => {
+      const rep = Store.buildPeriodReport(state.transactions, activePeriod);
+      if (!rep.rows.length) return showToast('No data to export', true);
+      const header = 'Period,Count,Income,Expense,EMI,Invested,CC_Spend,Net,Savings_Rate_Pct';
+      const rows = rep.rows.map((r) => [r.period, r.count, r.income, r.expense, r.emi, r.invested, r.ccSpend, r.net, r.savingsRate].join(','));
+      Store.downloadFile(`khataauto-${activePeriod}-report.csv`, [header, ...rows].join('\n'), 'text/csv');
+      showToast(`Exported ${activePeriod} report CSV!`);
+    };
+
+    // Wealth & Investments actions
+    document.querySelectorAll('[data-ichip]').forEach((btn) => {
+      btn.onclick = () => {
+        activeInvFilter = btn.dataset.ichip;
+        document.querySelectorAll('[data-ichip]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderWealth();
+      };
+    });
+    $('btnDemoInvestments').onclick = () => {
+      if (!Array.isArray(state.investments)) state.investments = [];
+      const ids = new Set(state.investments.map((i) => i.id));
+      let added = 0;
+      Store.createSampleInvestments().forEach((x) => { if (!ids.has(x.id)) { state.investments.push(x); added++; } });
+      Store.saveState(state);
+      renderAll();
+      showToast(added > 0 ? `Added ${added} sample holdings (MF, Stocks, Gold, Silver, FD)!` : 'Demo portfolio already added');
+    };
+    $('btnAddInv').onclick = () => openInvModal(null);
+    $('closeInvModal').onclick = () => $('invModal').classList.remove('open');
+    $('cancelInvModal').onclick = () => $('invModal').classList.remove('open');
+    $('invForm').onsubmit = (e) => {
+      e.preventDefault();
+      if (!Array.isArray(state.investments)) state.investments = [];
+      const id = $('invId').value;
+      const qty = Math.max(0, Number($('invQty').value) || 0);
+      const avg = Math.max(0, Number($('invAvg').value) || 0);
+      const cur = Math.max(0, Number($('invCur').value) || 0);
+      const obj = {
+        id: id || `inv_${Date.now()}`,
+        name: $('invName').value.trim(),
+        assetClass: $('invClass').value,
+        platform: $('invPlatform').value.trim(),
+        quantity: qty,
+        unit: $('invUnit').value,
+        avgPrice: avg,
+        currentPrice: cur,
+        invested: Math.round(qty * avg * 100) / 100,
+        currentValue: Math.round(qty * cur * 100) / 100,
+        color: $('invColor').value || '#6366f1'
+      };
+      if (id) {
+        const idx = state.investments.findIndex((i) => i.id === id);
+        if (idx >= 0) state.investments[idx] = obj;
+        showToast('Holding updated!');
+      } else {
+        state.investments.push(obj);
+        showToast('Holding added!');
+      }
+      Store.saveState(state);
+      $('invModal').classList.remove('open');
+      renderAll();
+    };
+
+    // Live Auto-Sync (60s)
+    if ($('chkAutoCloudSync')) {
+      $('chkAutoCloudSync').checked = Boolean(state.autoCloudSync);
+      $('chkAutoCloudSync').onchange = (e) => {
+        state.autoCloudSync = e.target.checked;
+        Store.saveState(state);
+        setupAutoCloudSyncTimer();
+        showToast(state.autoCloudSync ? 'Live Auto-Sync (60s) ON!' : 'Live Auto-Sync OFF');
+      };
+    }
     $('btnSaveCatBudgets').onclick = () => {
       state.categoryBudgets = state.categoryBudgets || {};
       document.querySelectorAll('[data-cb-cat]').forEach((inp) => {
@@ -1084,7 +1368,8 @@
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       if (e.key === 'Escape') {
-        ['txnModal', 'cardModal', 'loanModal', 'goalModal'].forEach((id) => $(id).classList.remove('open'));
+        ['txnModal', 'cardModal', 'loanModal', 'goalModal', 'invModal'].forEach((id) => $(id).classList.remove('open'));
+        $('notifPopover').classList.remove('open');
         return;
       }
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
@@ -1382,7 +1667,7 @@
     };
 
     // Backdrop click close
-    ['txnModal', 'cardModal', 'loanModal', 'goalModal'].forEach((id) => {
+    ['txnModal', 'cardModal', 'loanModal', 'goalModal', 'invModal'].forEach((id) => {
       $(id).addEventListener('click', (e) => {
         if (e.target.id === id) $(id).classList.remove('open');
       });
@@ -1398,4 +1683,5 @@
   applyThemeAndLang();
   bindEvents();
   renderAll();
+  setupAutoCloudSyncTimer();
 })();

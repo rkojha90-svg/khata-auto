@@ -152,6 +152,49 @@ drop policy if exists "khata_loans_delete_own" on public.khata_loans;
 create policy "khata_loans_delete_own" on public.khata_loans
   for delete to authenticated using ( (select auth.uid()) = user_id );
 
+-- 5. Investments Portfolio Table (Mutual Funds, Stocks, Gold, Silver, FD/PPF/NPS)
+create table if not exists public.khata_investments (
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name text not null,
+  asset_class text not null default 'Mutual Fund',
+  platform text not null default '',
+  quantity numeric(16,4) not null default 0 check (quantity >= 0),
+  unit text not null default 'units',
+  avg_price numeric(14,2) not null default 0 check (avg_price >= 0),
+  current_price numeric(14,2) not null default 0 check (current_price >= 0),
+  invested numeric(14,2) not null default 0 check (invested >= 0),
+  current_value numeric(14,2) not null default 0 check (current_value >= 0),
+  color text not null default '#6366f1',
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+create index if not exists idx_khata_investments_user_class
+  on public.khata_investments (user_id, asset_class);
+
+drop trigger if exists trg_khata_investments_updated_at on public.khata_investments;
+create trigger trg_khata_investments_updated_at
+  before update on public.khata_investments
+  for each row execute function public.khata_set_updated_at();
+
+revoke all on public.khata_investments from anon;
+grant select, insert, update, delete on public.khata_investments to authenticated;
+alter table public.khata_investments enable row level security;
+
+drop policy if exists "khata_investments_select_own" on public.khata_investments;
+create policy "khata_investments_select_own" on public.khata_investments
+  for select to authenticated using ( (select auth.uid()) = user_id );
+drop policy if exists "khata_investments_insert_own" on public.khata_investments;
+create policy "khata_investments_insert_own" on public.khata_investments
+  for insert to authenticated with check ( (select auth.uid()) = user_id );
+drop policy if exists "khata_investments_update_own" on public.khata_investments;
+create policy "khata_investments_update_own" on public.khata_investments
+  for update to authenticated using ( (select auth.uid()) = user_id ) with check ( (select auth.uid()) = user_id );
+drop policy if exists "khata_investments_delete_own" on public.khata_investments;
+create policy "khata_investments_delete_own" on public.khata_investments
+  for delete to authenticated using ( (select auth.uid()) = user_id );
+
 -- RLS Policies: khata_settings (strictly own row only)
 drop policy if exists "khata_settings_select_own" on public.khata_settings;
 create policy "khata_settings_select_own" on public.khata_settings
