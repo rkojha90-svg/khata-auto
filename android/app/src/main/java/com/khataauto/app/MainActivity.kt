@@ -32,6 +32,7 @@ import com.khataauto.app.data.SupabaseSync
 import com.khataauto.app.data.TransactionStore
 import com.khataauto.app.data.TxnRecord
 import com.khataauto.app.parser.TransactionParser
+import com.khataauto.app.updater.AppUpdater
 import java.util.Locale
 import kotlin.concurrent.thread
 
@@ -122,6 +123,20 @@ class MainActivity : ComponentActivity() {
         var showCloudDialog by remember { mutableStateOf(false) }
         var showPasteDialog by remember { mutableStateOf(false) }
         var activeFilter by remember { mutableStateOf("All") }
+        var updateInfo by remember { mutableStateOf<AppUpdater.UpdateInfo?>(null) }
+        var updateProgress by remember { mutableStateOf<Int?>(null) }
+        val appVer = remember { AppUpdater.currentVersionName(this) }
+
+        // Auto-check GitHub Releases once on app launch
+        LaunchedEffect(Unit) {
+            thread {
+                AppUpdater.checkForUpdate(this@MainActivity).onSuccess { info ->
+                    if (info.isNewer) {
+                        runOnUiThread { updateInfo = info }
+                    }
+                }
+            }
+        }
         val permLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
         ) {
@@ -159,11 +174,73 @@ class MainActivity : ComponentActivity() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("KhataAuto v1.4", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = cardText)
+                        Text("KhataAuto v$appVer", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = cardText)
                         Text("SMS • UPI • Cards • EMI • MF/Gold • AI Score", fontSize = 11.sp, color = mutedText)
                     }
-                    OutlinedButton(onClick = onToggleTheme, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                        Text(if (isDark) "☀️ Light" else "🌙 Dark", fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                thread {
+                                    val res = AppUpdater.checkForUpdate(this@MainActivity)
+                                    runOnUiThread {
+                                        res.onSuccess { info ->
+                                            updateInfo = if (info.isNewer) info else null
+                                            val msg = if (info.isNewer) "Update v${info.versionName} available!" else "You are on latest v$appVer"
+                                            Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                                        }.onFailure { err ->
+                                            Toast.makeText(this@MainActivity, "Update check failed: ${err.message}", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp)
+                        ) { Text("⟳", fontSize = 13.sp) }
+                        OutlinedButton(onClick = onToggleTheme, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                            Text(if (isDark) "☀️" else "🌙", fontSize = 12.sp)
+                        }
+                    }
+                }
+
+                // In-App Update Available Banner
+                updateInfo?.let { info ->
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().background(Color(0xFF10B981).copy(alpha = 0.2f), RoundedCornerShape(12.dp)).padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("🚀 Update v${info.versionName} Ready!", color = cardText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(
+                                if (updateProgress != null) "Downloading... ${updateProgress}%" else "Tap to download & install in-place",
+                                color = mutedText,
+                                fontSize = 11.sp
+                            )
+                        }
+                        Button(
+                            enabled = updateProgress == null,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            onClick = {
+                                updateProgress = 0
+                                thread {
+                                    val dl = AppUpdater.downloadApk(this@MainActivity, info.apkUrl) { pct ->
+                                        runOnUiThread { updateProgress = pct }
+                                    }
+                                    runOnUiThread {
+                                        updateProgress = null
+                                        dl.onSuccess { file ->
+                                            val started = AppUpdater.installApk(this@MainActivity, file)
+                                            if (!started) {
+                                                Toast.makeText(this@MainActivity, "Allow 'Install unknown apps', then tap Update again", Toast.LENGTH_LONG).show()
+                                            }
+                                        }.onFailure { err ->
+                                            Toast.makeText(this@MainActivity, "Download error: ${err.message}", Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) { Text(if (updateProgress != null) "${updateProgress}%" else "Update Now", fontSize = 11.sp) }
                     }
                 }
 

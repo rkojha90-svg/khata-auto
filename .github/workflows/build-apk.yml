@@ -7,6 +7,9 @@ on:
     paths:
       - 'android/**'
 
+permissions:
+  contents: write
+
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
@@ -30,12 +33,42 @@ jobs:
             yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           fi
 
+      - name: Restore Persistent Signing Key (Optional Secret)
+        env:
+          KEYSTORE_B64: ${{ secrets.KHATA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          fi
+
+      - name: Read Version Name
+        id: ver
+        run: |
+          V=$(grep -oP 'versionName\s*=\s*"\K[^"]+' android/app/build.gradle.kts)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+
       - name: Build Debug APK
         working-directory: android
         run: gradle assembleDebug --no-daemon
+
+      - name: Prepare Release Asset
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk KhataAuto-latest.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: KhataAuto-Debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: KhataAuto-latest.apk
+
+      - name: Publish GitHub Release (Powers In-App Updater)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: "KhataAuto ${{ steps.ver.outputs.tag }}"
+          body: "Automated APK build from commit ${{ github.sha }}. Open KhataAuto and tap **Update Now** to install!"
+          files: KhataAuto-latest.apk
+          make_latest: "true"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
