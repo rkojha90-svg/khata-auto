@@ -39,13 +39,28 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                background = Color(0xFF0B1020),
-                surface = Color(0xFF151E35),
-                primary = Color(0xFF6366F1),
-                secondary = Color(0xFF10B981)
-            )) {
+            var isDark by remember { mutableStateOf(true) }
+            val scheme = if (isDark) {
+                darkColorScheme(
+                    background = Color(0xFF050916),
+                    surface = Color(0xFF121C38),
+                    primary = Color(0xFF6366F1),
+                    secondary = Color(0xFF10B981),
+                    tertiary = Color(0xFF22D3EE)
+                )
+            } else {
+                lightColorScheme(
+                    background = Color(0xFFEEF4FF),
+                    surface = Color(0xFFFFFFFF),
+                    primary = Color(0xFF4F46E5),
+                    secondary = Color(0xFF059669),
+                    tertiary = Color(0xFF0891B2)
+                )
+            }
+            MaterialTheme(colorScheme = scheme) {
                 KhataAutoScreen(
+                    isDark = isDark,
+                    onToggleTheme = { isDark = !isDark },
                     onOpenNotifAccess = {
                         startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     },
@@ -96,6 +111,8 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun KhataAutoScreen(
+        isDark: Boolean,
+        onToggleTheme: () -> Unit,
         onOpenNotifAccess: () -> Unit,
         onScanInbox: () -> Int,
         onShareExport: () -> Unit
@@ -114,18 +131,66 @@ class MainActivity : ComponentActivity() {
         val totalIncome = txns.filter { it.type == "income" }.sumOf { it.amount }
         val totalExpense = txns.filter { it.type == "expense" }.sumOf { it.amount }
         val totalLoanEmi = txns.filter { it.category == "Loan & EMI" && it.type == "expense" }.sumOf { it.amount }
+        val totalInvested = txns.filter { it.category == "Mutual Fund & Stocks" || it.category == "Gold & Silver" }.sumOf { it.amount }
+        val cardText = if (isDark) Color.White else Color(0xFF0F172A)
+        val mutedText = if (isDark) Color(0xFF9EB0D4) else Color(0xFF475569)
+        val cardBg = if (isDark) Color(0xFF121C38) else Color.White
+
+        // CIBIL-style estimated financial health score (300-900)
+        val savingsPct = if (totalIncome > 0) ((totalIncome - totalExpense) / totalIncome) * 100.0 else if (totalExpense == 0.0) 50.0 else 0.0
+        val savingsScore = when { savingsPct >= 35 -> 95; savingsPct >= 25 -> 85; savingsPct >= 15 -> 72; savingsPct >= 0 -> 48; else -> 22 }
+        val dtiPct = if (totalIncome > 0) (totalLoanEmi / totalIncome) * 100.0 else 0.0
+        val dtiScore = when { totalLoanEmi == 0.0 -> 92; dtiPct <= 25 -> 86; dtiPct <= 40 -> 72; dtiPct <= 55 -> 50; else -> 28 }
+        val invScore = when { totalInvested >= 50000 -> 92; totalInvested >= 10000 -> 78; totalInvested > 0 -> 65; else -> 42 }
+        val aiScore = (300 + (((savingsScore * 0.40) + (dtiScore * 0.35) + (invScore * 0.25)) / 100.0 * 600)).toInt().coerceIn(300, 900)
+        val (gradeLabel, gradeColor) = when {
+            aiScore >= 780 -> "EXCELLENT" to Color(0xFF10B981)
+            aiScore >= 720 -> "VERY GOOD" to Color(0xFF22D3EE)
+            aiScore >= 650 -> "GOOD" to Color(0xFF6366F1)
+            aiScore >= 550 -> "FAIR" to Color(0xFFF59E0B)
+            else -> "NEEDS WORK" to Color(0xFFF43F5E)
+        }
 
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("KhataAuto Auto-Reader", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text("SMS + PhonePe + GPay + Cards + Loan/EMI auto-capture", fontSize = 12.sp, color = Color(0xFF94A3B8))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("KhataAuto v1.4", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = cardText)
+                        Text("SMS • UPI • Cards • EMI • MF/Gold • AI Score", fontSize = 11.sp, color = mutedText)
+                    }
+                    OutlinedButton(onClick = onToggleTheme, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                        Text(if (isDark) "☀️ Light" else "🌙 Dark", fontSize = 11.sp)
+                    }
+                }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
+
+                // Glossy AI Financial Scorecard banner (CIBIL-style 300-900 estimate)
+                Row(
+                    modifier = Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(14.dp)).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("AI Financial Score (Est.)", fontSize = 11.sp, color = mutedText)
+                        Text("CIBIL-style • Not official CIBIL", fontSize = 10.sp, color = mutedText)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("$aiScore / 900", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = gradeColor)
+                        Text(gradeLabel, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = gradeColor)
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatCard("Income", "₹${String.format(Locale.US, "%,.0f", totalIncome)}", Color(0xFF10B981), Modifier.weight(1f))
-                    StatCard("Expense", "₹${String.format(Locale.US, "%,.0f", totalExpense)}", Color(0xFFF43F5E), Modifier.weight(1f))
-                    StatCard("Loan/EMI", "₹${String.format(Locale.US, "%,.0f", totalLoanEmi)}", Color(0xFFF59E0B), Modifier.weight(1f))
+                    StatCard("Income", "₹${String.format(Locale.US, "%,.0f", totalIncome)}", Color(0xFF10B981), cardBg, mutedText, Modifier.weight(1f))
+                    StatCard("Expense", "₹${String.format(Locale.US, "%,.0f", totalExpense)}", Color(0xFFF43F5E), cardBg, mutedText, Modifier.weight(1f))
+                    StatCard("Loan/EMI", "₹${String.format(Locale.US, "%,.0f", totalLoanEmi)}", Color(0xFFF59E0B), cardBg, mutedText, Modifier.weight(1f))
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -308,15 +373,15 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Spacer(Modifier.height(10.dp))
-                Text("Captured Transactions (${visibleTxns.size})", fontWeight = FontWeight.SemiBold, color = Color.White)
+                Text("Captured Transactions (${visibleTxns.size})", fontWeight = FontWeight.SemiBold, color = cardText)
                 Spacer(Modifier.height(8.dp))
 
                 if (visibleTxns.isEmpty()) {
                     Box(
-                        modifier = Modifier.fillMaxWidth().background(Color(0xFF151E35), RoundedCornerShape(14.dp)).padding(24.dp),
+                        modifier = Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(14.dp)).padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("No matching transactions. Tap 'Scan 30d SMS' or '+ Paste SMS'.", color = Color(0xFF94A3B8), fontSize = 13.sp)
+                        Text("No matching transactions. Tap 'Scan 30d SMS' or '+ Paste SMS'.", color = mutedText, fontSize = 13.sp)
                     }
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -328,18 +393,18 @@ class MainActivity : ComponentActivity() {
                             }
                             val sign = if (tx.type == "income") "+" else if (tx.type == "cc_payment") "⇄" else "-"
                             Row(
-                                modifier = Modifier.fillMaxWidth().background(Color(0xFF151E35), RoundedCornerShape(12.dp)).padding(12.dp),
+                                modifier = Modifier.fillMaxWidth().background(cardBg, RoundedCornerShape(12.dp)).padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(tx.merchant, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
-                                    Text("${tx.date} • ${tx.mode} • ${tx.category}", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                                    Text(tx.merchant, fontWeight = FontWeight.Bold, color = cardText, fontSize = 14.sp)
+                                    Text("${tx.date} • ${tx.mode} • ${tx.category}", color = mutedText, fontSize = 11.sp)
                                 }
                                 Text("$sign₹${String.format(Locale.US, "%,.0f", tx.amount)}", color = amtColor, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     "✕",
-                                    color = Color(0xFF94A3B8),
+                                    color = mutedText,
                                     fontSize = 14.sp,
                                     modifier = Modifier.clickable {
                                         TransactionStore.deleteById(this@MainActivity, tx.id)
@@ -355,11 +420,11 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun StatCard(label: String, value: String, accent: Color, modifier: Modifier) {
-        Column(modifier = modifier.background(Color(0xFF151E35), RoundedCornerShape(14.dp)).padding(14.dp)) {
-            Text(label, fontSize = 11.sp, color = Color(0xFF94A3B8))
+    private fun StatCard(label: String, value: String, accent: Color, bg: Color, labelColor: Color, modifier: Modifier) {
+        Column(modifier = modifier.background(bg, RoundedCornerShape(14.dp)).padding(12.dp)) {
+            Text(label, fontSize = 11.sp, color = labelColor)
             Spacer(Modifier.height(4.dp))
-            Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = accent)
+            Text(value, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = accent)
         }
     }
 }
