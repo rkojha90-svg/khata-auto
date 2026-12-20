@@ -30,10 +30,10 @@
       <nav class="nav-list">
         <button class="nav-btn active" data-view="dashboard"><span class="nav-ico">📊</span><span data-i18n="navDashboard">Dashboard</span></button>
         <button class="nav-btn" data-view="import"><span class="nav-ico">⚡</span><span data-i18n="navImport">Auto Import</span></button>
-        <button class="nav-btn" data-view="transactions"><span class="nav-ico">📒</span><span data-i18n="navTransactions">Hisab</span></button>
-        <button class="nav-btn" data-view="cards"><span class="nav-ico">💳</span><span data-i18n="navCards">Cards</span></button>
-        <button class="nav-btn" data-view="loans"><span class="nav-ico">🏦</span><span data-i18n="navLoans">Loans / EMI</span></button>
-        <button class="nav-btn" data-view="wealth"><span class="nav-ico">💎</span><span data-i18n="navWealth">Investments</span></button>
+        <button class="nav-btn" data-view="transactions"><span class="nav-ico">📒</span><span data-i18n="navTransactions">Hisab</span><span class="nav-count" id="navCntTxns">0</span></button>
+        <button class="nav-btn" data-view="cards"><span class="nav-ico">💳</span><span data-i18n="navCards">Cards</span><span class="nav-count" id="navCntCards">0</span></button>
+        <button class="nav-btn" data-view="loans"><span class="nav-ico">🏦</span><span data-i18n="navLoans">Loans / EMI</span><span class="nav-count" id="navCntLoans">0</span></button>
+        <button class="nav-btn" data-view="wealth"><span class="nav-ico">💎</span><span data-i18n="navWealth">Investments</span><span class="nav-count" id="navCntInv">0</span></button>
         <button class="nav-btn" data-view="reports"><span class="nav-ico">📈</span><span data-i18n="navReports">Reports</span></button>
         <button class="nav-btn" data-view="android"><span class="nav-ico">🤖</span><span data-i18n="navAndroid">Android Auto</span></button>
         <button class="nav-btn" data-view="settings"><span class="nav-ico">⚙️</span><span data-i18n="navSettings">Settings</span></button>
@@ -72,22 +72,22 @@
           <div id="dueBannerSlot"></div>
           <div class="kpi-grid">
             <div class="kpi-card income">
-              <div class="kpi-label"><span data-i18n="totalIncome">Total Income</span><span>↗</span></div>
+              <div class="kpi-label"><span data-i18n="totalIncome">Total Income</span><span class="kpi-ico-pill">↗</span></div>
               <div class="kpi-value" id="kpiIncome">₹0</div>
               <div class="kpi-sub" id="kpiIncomeSub">Salary, Refund, Credits</div>
             </div>
             <div class="kpi-card expense">
-              <div class="kpi-label"><span data-i18n="totalExpense">Total Expense</span><span>↘</span></div>
+              <div class="kpi-label"><span data-i18n="totalExpense">Total Expense</span><span class="kpi-ico-pill">↘</span></div>
               <div class="kpi-value" id="kpiExpense">₹0</div>
               <div class="kpi-sub" id="kpiExpenseSub">Card Spend: ₹0</div>
             </div>
             <div class="kpi-card balance">
-              <div class="kpi-label"><span data-i18n="bankBalance">Bank Balance</span><span>🏦</span></div>
+              <div class="kpi-label"><span data-i18n="bankBalance">Bank Balance</span><span class="kpi-ico-pill">🏦</span></div>
               <div class="kpi-value" id="kpiBalance">₹0</div>
               <div class="kpi-sub" id="kpiSavingsSub">Net Bachat: ₹0</div>
             </div>
             <div class="kpi-card cards">
-              <div class="kpi-label"><span data-i18n="cardDue">Credit Card Due</span><span>💳</span></div>
+              <div class="kpi-label"><span data-i18n="cardDue">Credit Card Due</span><span class="kpi-ico-pill">💳</span></div>
               <div class="kpi-value" id="kpiCardDue">₹0</div>
               <div class="kpi-sub" id="kpiCardPaidSub">Card Bill Paid: ₹0</div>
             </div>

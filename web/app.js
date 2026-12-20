@@ -161,7 +161,7 @@
     const autoBadge = tx.source !== 'manual' ? `<span class="badge badge-auto">${esc(sourceLabel(tx.source))}</span>` : '';
     const subMerchant = tx.bank ? `<span>${esc(tx.bank)}</span>` : '';
     return `<div class="txn-item">
-      <div class="txn-ico">${catIcon(tx.category, tx.type)}</div>
+      <div class="txn-ico ${tx.type}">${catIcon(tx.category, tx.type)}</div>
       <div class="txn-main">
         <div class="txn-title">${esc(tx.merchant)}</div>
         <div class="txn-meta">
@@ -946,6 +946,10 @@
 
   function renderAll() {
     populateMonthFilter();
+    if ($('navCntTxns')) $('navCntTxns').textContent = state.transactions.length;
+    if ($('navCntCards')) $('navCntCards').textContent = (state.cards || []).length;
+    if ($('navCntLoans')) $('navCntLoans').textContent = (state.loans || []).length;
+    if ($('navCntInv')) $('navCntInv').textContent = (state.investments || []).length;
     renderDashboard();
     renderTransactions();
     renderCards();

@@ -140,10 +140,40 @@ button, input, select, textarea {
   color: var(--text);
 }
 .nav-btn.active {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(16, 185, 129, 0.14));
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.22), rgba(6, 182, 212, 0.08));
   color: var(--text);
-  border: 1px solid rgba(99, 102, 241, 0.32);
+  border: 1px solid rgba(59, 130, 246, 0.34);
+  box-shadow: inset 3px 0 0 #06b6d4;
 }
+.nav-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+}
+.nav-btn.active .nav-count {
+  background: rgba(6, 182, 212, 0.22);
+  color: var(--digital-cyan);
+}
+.kpi-ico-pill {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 14px;
+  background: var(--bg-elevated);
+}
+.kpi-card.income .kpi-ico-pill { background: var(--income-soft); color: var(--income); }
+.kpi-card.expense .kpi-ico-pill { background: var(--expense-soft); color: var(--expense); }
+.kpi-card.balance .kpi-ico-pill { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+.kpi-card.cards .kpi-ico-pill { background: var(--warning-soft); color: var(--warning); }
+.txn-ico.income { background: var(--income-soft); }
+.txn-ico.expense { background: var(--expense-soft); }
+.txn-ico.cc_payment { background: var(--info-soft); }
 .nav-ico {
   width: 22px;
   text-align: center;
@@ -259,8 +289,8 @@ body.light .topbar { background: rgba(255, 255, 255, 0.78); }
 .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
 
 .content {
-  padding: 24px 26px 88px;
-  max-width: 1240px;
+  padding: 24px 28px 92px;
+  max-width: 1420px;
   width: 100%;
   margin: 0 auto;
 }
