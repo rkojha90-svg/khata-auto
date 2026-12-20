@@ -86,7 +86,9 @@
   function applyThemeAndLang() {
     document.body.classList.toggle('light', state.theme === 'light');
     document.body.classList.toggle('privacy-blur', Boolean(state.privacyBlur));
-    $('btnToggleTheme').textContent = state.theme === 'light' ? '☀️ Light' : '🌙 Dark';
+    const themeTxt = state.theme === 'light' ? '☀️ Light' : '🌙 Dark';
+    $('btnToggleTheme').textContent = themeTxt;
+    if ($('btnTopTheme')) $('btnTopTheme').textContent = themeTxt;
     $('btnToggleLang').textContent = state.lang === 'hi' ? '🌐 Hinglish' : '🌐 English';
     if ($('btnPrivacyBlur')) {
       $('btnPrivacyBlur').textContent = state.privacyBlur ? '🙈 Show' : '👁 Hide';
@@ -236,6 +238,31 @@
     Charts.renderDonut($('chartCategory'), sum.byCategory);
     Charts.renderModeBars($('chartModes'), sum.byMode);
     Charts.renderDailyTrend($('chartDailyTrend'), state.transactions);
+
+    // AI Financial Health Scorecard (CIBIL-style 300-900)
+    const sc = Store.computeFinancialScore(state);
+    Charts.renderScoreGauge($('chartScoreGauge'), sc);
+    const gradeBadge = $('scoreGradeBadge');
+    if (gradeBadge) {
+      gradeBadge.textContent = `${sc.score} • ${sc.grade}`;
+      gradeBadge.style.background = `${sc.gradeColor}26`;
+      gradeBadge.style.color = sc.gradeColor;
+      gradeBadge.style.border = `1px solid ${sc.gradeColor}66`;
+    }
+    const pBox = $('scorePillars');
+    if (pBox) {
+      pBox.innerHTML = sc.pillars.map((p) => `<div class="pillar-row">
+        <div class="pillar-top">
+          <span>${esc(p.label)} <small style="color:var(--text-muted)">(${esc(p.detail)})</small></span>
+          <strong style="color:${p.color}">${p.val}/100</strong>
+        </div>
+        <div class="progress-track" style="height:6px;"><div class="progress-fill" style="width:${p.val}%;background:${p.color}"></div></div>
+      </div>`).join('');
+    }
+    const tBox = $('scoreTips');
+    if (tBox) {
+      tBox.innerHTML = sc.tips.map((tip) => `<div class="ai-tip">💡 ${esc(tip)}</div>`).join('');
+    }
 
     // Recent transactions
     const recent = sum.filteredTransactions.slice(0, 6);
@@ -1050,13 +1077,16 @@
     $('btnGoAllTxns').onclick = () => switchView('transactions');
 
     // Theme, Privacy Blur & Language
-    $('btnPrivacyBlur').onclick = () => {
-      state.privacyBlur = !state.privacyBlur;
+    const toggleTheme = () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
       Store.saveState(state);
       applyThemeAndLang();
     };
-    $('btnToggleTheme').onclick = () => {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    $('btnToggleTheme').onclick = toggleTheme;
+    if ($('btnTopTheme')) $('btnTopTheme').onclick = toggleTheme;
+    $('btnPrivacyBlur').onclick = () => {
+      state.privacyBlur = !state.privacyBlur;
+      document.body.classList.toggle('privacy-blur', Boolean(state.privacyBlur));
       Store.saveState(state);
       applyThemeAndLang();
     };

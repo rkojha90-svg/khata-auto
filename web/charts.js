@@ -220,5 +220,40 @@
     </svg>`;
   }
 
-  root.KhataCharts = { renderMonthlyBar, renderDonut, renderModeBars, renderDailyTrend };
+  function renderScoreGauge(container, scoreObj) {
+    if (!container || !scoreObj) return;
+    const score = Math.max(300, Math.min(900, Number(scoreObj.score) || 300));
+    const ratio = (score - 300) / 600;
+    const r = 74;
+    const cx = 100;
+    const cy = 96;
+    const halfCirc = Math.PI * r;
+    const fillLen = Math.max(4, ratio * halfCirc);
+
+    // Needle angle from 180deg (left/300) to 0deg (right/900)
+    const angleRad = Math.PI * (1 - ratio);
+    const nx = cx + (r - 12) * Math.cos(angleRad);
+    const ny = cy - (r - 12) * Math.sin(angleRad);
+
+    container.innerHTML = `<svg viewBox="0 0 200 122" class="gauge-svg" role="img" aria-label="Estimated Financial Score ${score} out of 900">
+      <defs>
+        <linearGradient id="cibilGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#f43f5e"/>
+          <stop offset="35%" stop-color="#f59e0b"/>
+          <stop offset="68%" stop-color="#22d3ee"/>
+          <stop offset="100%" stop-color="#10b981"/>
+        </linearGradient>
+      </defs>
+      <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="var(--bg-elevated)" stroke-width="16" stroke-linecap="round"/>
+      <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="url(#cibilGrad)" stroke-width="16" stroke-linecap="round"
+        stroke-dasharray="${fillLen.toFixed(1)} ${halfCirc.toFixed(1)}"/>
+      <circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="7" fill="#ffffff" stroke="${scoreObj.gradeColor}" stroke-width="3.5"/>
+      <text x="${cx}" y="${cy - 18}" text-anchor="middle" font-size="34" font-weight="900" fill="var(--text)">${score}</text>
+      <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="12" font-weight="800" fill="${scoreObj.gradeColor}">${escapeHtml(scoreObj.grade.toUpperCase())}</text>
+      <text x="${cx - r}" y="${cy + 19}" text-anchor="middle" font-size="10" fill="var(--text-muted)">300</text>
+      <text x="${cx + r}" y="${cy + 19}" text-anchor="middle" font-size="10" fill="var(--text-muted)">900</text>
+    </svg>`;
+  }
+
+  root.KhataCharts = { renderMonthlyBar, renderDonut, renderModeBars, renderDailyTrend, renderScoreGauge };
 })(window);

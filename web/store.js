@@ -569,6 +569,104 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     };
   }
 
+  function computeFinancialScore(state) {
+    const sum = computeSummary(state, 'all');
+    const inv = computeInvestmentStats(state);
+    const goalsList = Array.isArray(state.goals) ? state.goals : [];
+    const goalsSaved = goalsList.reduce((s, g) => s + (Number(g.saved) || 0), 0);
+    const monthlyIncome = sum.income > 0 ? sum.income : 0;
+
+    // 1. Savings Rate Pillar (0-100, weight 22%)
+    let savingsPct = monthlyIncome > 0 ? ((monthlyIncome - sum.expense) / monthlyIncome) * 100 : (sum.expense === 0 ? 50 : 0);
+    let savingsScore = savingsPct >= 35 ? 96 : savingsPct >= 25 ? 85 : savingsPct >= 15 ? 72 : savingsPct >= 5 ? 55 : savingsPct >= 0 ? 40 : 20;
+
+    // 2. Credit Utilization Pillar (0-100, weight 22%) - CIBIL inspired
+    const totalLimit = sum.cardStats.reduce((s, c) => s + (Number(c.limit) || 0), 0);
+    const ccUtil = totalLimit > 0 ? (sum.totalCardDue / totalLimit) * 100 : 0;
+    let utilScore = totalLimit === 0 ? 80 : ccUtil <= 10 ? 98 : ccUtil <= 25 ? 88 : ccUtil <= 35 ? 74 : ccUtil <= 50 ? 56 : ccUtil <= 75 ? 36 : 18;
+
+    // 3. EMI / Debt Load Pillar (0-100, weight 20%)
+    const monthlyEmi = sum.loanStats.filter((l) => !l.isClosed).reduce((s, l) => s + l.emi, 0);
+    const dti = monthlyIncome > 0 ? (monthlyEmi / monthlyIncome) * 100 : (monthlyEmi > 0 ? 75 : 0);
+    let dtiScore = monthlyEmi === 0 ? 95 : dti <= 20 ? 92 : dti <= 35 ? 78 : dti <= 50 ? 58 : dti <= 65 ? 38 : 22;
+
+    // 4. Wealth & Diversification Pillar (0-100, weight 18%)
+    const assetClassesCount = Object.keys(inv.byClass || {}).length;
+    const totalAssets = sum.bankBalance + goalsSaved + inv.totalCurrent;
+    let wealthScore = 30;
+    if (totalAssets > 0) wealthScore += 18;
+    if (inv.totalCurrent >= 50000) wealthScore += 15;
+    if (inv.totalCurrent >= 250000) wealthScore += 15;
+    if (assetClassesCount >= 2) wealthScore += 10;
+    if (assetClassesCount >= 4) wealthScore += 12;
+    wealthScore = Math.min(100, wealthScore);
+
+    // 5. Budget & Tracking Discipline Pillar (0-100, weight 18%)
+    const budget = Math.max(1, Number(state.monthlyBudget) || 45000);
+    const budgetRatio = (sum.expense / budget) * 100;
+    let budgetScore = budgetRatio <= 70 ? 94 : budgetRatio <= 85 ? 82 : budgetRatio <= 100 ? 68 : budgetRatio <= 120 ? 46 : 25;
+    if (state.transactions.length === 0) budgetScore = 50;
+
+    // Weighted 0-100 -> CIBIL-style 300-900 scale
+    const weighted =
+      savingsScore * 0.22 +
+      utilScore * 0.22 +
+      dtiScore * 0.20 +
+      wealthScore * 0.18 +
+      budgetScore * 0.18;
+    const score = Math.round(300 + (weighted / 100) * 600);
+
+    let grade = 'Poor', gradeColor = '#f43f5e';
+    if (score >= 780) { grade = 'Excellent'; gradeColor = '#10b981'; }
+    else if (score >= 720) { grade = 'Very Good'; gradeColor = '#22d3ee'; }
+    else if (score >= 650) { grade = 'Good'; gradeColor = '#6366f1'; }
+    else if (score >= 550) { grade = 'Fair'; gradeColor = '#f59e0b'; }
+
+    // Personalized AI Action Tips
+    const tips = [];
+    if (totalLimit > 0 && ccUtil > 30) {
+      const targetDue = Math.round(totalLimit * 0.3);
+      tips.push(`Pay ~₹${Math.max(0, Math.round(sum.totalCardDue - targetDue)).toLocaleString('en-IN')} towards Credit Cards to bring utilization under 30%.`);
+    } else if (totalLimit > 0) {
+      tips.push(`Credit utilization is healthy at ${Math.round(ccUtil)}% (keep it below 30%!).`);
+    }
+    if (monthlyEmi > 0 && dti > 40) {
+      tips.push(`EMI burden is ${Math.round(dti)}% of income — use Prepayment Calculator to cut interest & free cashflow.`);
+    }
+    if (savingsPct < 20 && monthlyIncome > 0) {
+      tips.push(`Boost Savings Rate from ${Math.round(savingsPct)}% toward 25%+ by trimming top spend category.`);
+    } else if (savingsPct >= 25) {
+      tips.push(`Strong Savings Rate (${Math.round(savingsPct)}%) — consider routing surplus into SIP / Gold.`);
+    }
+    if (assetClassesCount < 3) {
+      tips.push(`Diversify into 3+ asset classes (Mutual Fund, Stocks, Gold, Silver, FD) to raise your Wealth pillar.`);
+    }
+    if (budgetRatio > 90) {
+      tips.push(`Monthly budget is ${Math.round(budgetRatio)}% used — watch discretionary expenses this week.`);
+    }
+    if (tips.length === 0) {
+      tips.push(`Keep recording SMS/UPI/Card entries regularly to improve your financial score!`);
+    }
+
+    return {
+      score,
+      grade,
+      gradeColor,
+      ccUtil: Math.round(ccUtil),
+      dti: Math.round(dti),
+      savingsPct: Math.round(savingsPct),
+      assetClassesCount,
+      pillars: [
+        { label: 'Savings Rate', val: savingsScore, detail: `${Math.round(savingsPct)}% saved`, color: '#10b981' },
+        { label: 'Card Utilization', val: utilScore, detail: `${Math.round(ccUtil)}% used`, color: '#22d3ee' },
+        { label: 'EMI / Debt Load', val: dtiScore, detail: `${Math.round(dti)}% of income`, color: '#f59e0b' },
+        { label: 'Wealth Diversity', val: wealthScore, detail: `${assetClassesCount} asset class(es)`, color: '#a855f7' },
+        { label: 'Budget Discipline', val: budgetScore, detail: `${Math.round(budgetRatio)}% of budget`, color: '#6366f1' }
+      ],
+      tips: tips.slice(0, 3)
+    };
+  }
+
   root.KhataStore = {
     STORAGE_KEY,
     SAMPLE_SMS_PACK,
@@ -584,6 +682,7 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     computeEmi,
     computeLoanStats,
     computeInvestmentStats,
+    computeFinancialScore,
     buildPeriodReport,
     getIndianFY,
     getUpcomingDues,

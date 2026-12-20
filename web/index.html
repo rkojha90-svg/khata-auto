@@ -52,6 +52,7 @@
           </select>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnTopTheme" title="Toggle Dark / Light Mode">🌙 Dark</button>
           <button class="btn btn-sm bell-btn" id="btnNotifBell" title="Due Date Alerts">🔔<span class="bell-count" id="bellCount" style="display:none;">0</span></button>
           <button class="btn btn-sm" id="btnPrivacyBlur" title="Hide / Show ₹ amounts">👁 Hide</button>
           <button class="btn btn-sm" id="btnDemoSms">✨ <span data-i18n="loadDemo">Demo SMS Test</span></button>
@@ -86,15 +87,40 @@
             </div>
           </div>
 
-          <div class="card budget-box" id="budgetCard">
-            <div class="budget-nums">
-              <strong data-i18n="budgetStatus">Monthly Budget Status</strong>
-              <span id="budgetText">₹0 / ₹45,000</span>
+          <div class="score-hero-grid">
+            <div class="card">
+              <div class="card-header" style="margin-bottom:8px;">
+                <div>
+                  <h3 class="card-title">🤖 AI Financial Scorecard (300–900)</h3>
+                  <div class="helper-note" style="margin:2px 0 0;">CIBIL-style estimate based on your recorded savings, card utilization, EMIs, wealth &amp; budget. <em>(Not an official TransUnion CIBIL score.)</em></div>
+                </div>
+                <span class="badge" id="scoreGradeBadge">—</span>
+              </div>
+              <div class="score-layout">
+                <div id="chartScoreGauge"></div>
+                <div class="pillars-list" id="scorePillars"></div>
+              </div>
+              <div class="ai-tips-list" id="scoreTips"></div>
             </div>
-            <div class="progress-track">
-              <div class="progress-fill" id="budgetBar" style="width:0%;background:var(--income)"></div>
+
+            <div class="card" id="budgetCard" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="card-header" style="margin-bottom:10px;">
+                  <h3 class="card-title" data-i18n="budgetStatus">Monthly Budget Status</h3>
+                  <span id="budgetText" style="font-size:12.5px;color:var(--text-muted);font-weight:600;">₹0 / ₹45,000</span>
+                </div>
+                <div class="progress-track" style="height:10px;">
+                  <div class="progress-fill" id="budgetBar" style="width:0%;background:var(--income)"></div>
+                </div>
+                <div class="insights-strip" id="insightsStrip" style="grid-template-columns:repeat(2,1fr);margin-top:16px;"></div>
+              </div>
+              <div style="margin-top:16px;">
+                <div class="card-header" style="margin-bottom:6px;">
+                  <h3 class="card-title" style="font-size:13.5px;">📉 14-Day Daily Spending Trend</h3>
+                </div>
+                <div id="chartDailyTrend"></div>
+              </div>
             </div>
-            <div class="insights-strip" id="insightsStrip"></div>
           </div>
 
           <div class="grid-2">
@@ -110,13 +136,6 @@
               </div>
               <div id="chartCategory"></div>
             </div>
-          </div>
-
-          <div class="card" style="margin-bottom:20px;">
-            <div class="card-header">
-              <h3 class="card-title">📉 Daily Spending Trend (Last 14 Active Days)</h3>
-            </div>
-            <div id="chartDailyTrend"></div>
           </div>
 
           <div class="grid-2">
