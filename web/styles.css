@@ -1,37 +1,37 @@
 :root {
-  --bg: #050916;
-  --bg-soft: rgba(15, 23, 48, 0.72);
-  --bg-card: rgba(18, 28, 56, 0.68);
-  --bg-elevated: rgba(99, 102, 241, 0.16);
-  --border: rgba(148, 163, 255, 0.18);
+  --bg: #0a0d14;
+  --bg-soft: #10151f;
+  --bg-card: #151b27;
+  --bg-elevated: #1e2636;
+  --border: rgba(148, 163, 184, 0.16);
   --text: #f8fafc;
-  --text-muted: #9eb0d4;
-  --primary: #6366f1;
-  --primary-hover: #22d3ee;
-  --digital-cyan: #22d3ee;
-  --digital-violet: #a855f7;
+  --text-muted: #94a3b8;
+  --primary: #3b82f6;
+  --primary-hover: #06b6d4;
+  --digital-cyan: #06b6d4;
+  --digital-violet: #60a5fa;
   --income: #10b981;
-  --income-soft: rgba(16, 185, 129, 0.18);
-  --expense: #f43f5e;
-  --expense-soft: rgba(244, 63, 94, 0.18);
+  --income-soft: rgba(16, 185, 129, 0.15);
+  --expense: #ef4444;
+  --expense-soft: rgba(239, 68, 68, 0.15);
   --warning: #f59e0b;
-  --warning-soft: rgba(245, 158, 11, 0.18);
+  --warning-soft: rgba(245, 158, 11, 0.15);
   --info: #38bdf8;
-  --info-soft: rgba(56, 189, 248, 0.18);
-  --shadow: 0 18px 42px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  --radius: 18px;
-  --radius-sm: 11px;
+  --info-soft: rgba(56, 189, 248, 0.15);
+  --shadow: 0 12px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --radius: 16px;
+  --radius-sm: 10px;
 }
 
 body.light {
-  --bg: #eef4ff;
-  --bg-soft: rgba(255, 255, 255, 0.80);
-  --bg-card: rgba(255, 255, 255, 0.78);
-  --bg-elevated: rgba(99, 102, 241, 0.11);
-  --border: rgba(79, 70, 229, 0.14);
+  --bg: #f3f6fb;
+  --bg-soft: rgba(255, 255, 255, 0.88);
+  --bg-card: rgba(255, 255, 255, 0.90);
+  --bg-elevated: rgba(59, 130, 246, 0.09);
+  --border: rgba(15, 23, 42, 0.09);
   --text: #0f172a;
   --text-muted: #475569;
-  --shadow: 0 14px 34px rgba(37, 99, 235, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow: 0 10px 26px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 * { box-sizing: border-box; }
@@ -41,10 +41,9 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   background-color: var(--bg);
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.28), transparent 36%),
-    radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.22), transparent 34%),
-    radial-gradient(circle at 75% 88%, rgba(16, 185, 129, 0.16), transparent 38%),
-    radial-gradient(circle at 18% 82%, rgba(168, 85, 247, 0.16), transparent 34%);
+    radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.14), transparent 34%),
+    radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.11), transparent 32%),
+    radial-gradient(circle at 80% 90%, rgba(16, 185, 129, 0.08), transparent 36%);
   background-attachment: fixed;
   color: var(--text);
   min-height: 100vh;
@@ -53,10 +52,9 @@ html, body {
 }
 body.light {
   background-image:
-    radial-gradient(circle at 10% 8%, rgba(99, 102, 241, 0.16), transparent 38%),
-    radial-gradient(circle at 90% 10%, rgba(34, 211, 238, 0.18), transparent 35%),
-    radial-gradient(circle at 80% 88%, rgba(16, 185, 129, 0.14), transparent 38%),
-    radial-gradient(circle at 15% 84%, rgba(236, 72, 153, 0.10), transparent 34%);
+    radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.12), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.12), transparent 34%),
+    radial-gradient(circle at 80% 90%, rgba(16, 185, 129, 0.08), transparent 36%);
 }
 
 button, input, select, textarea {
@@ -93,13 +91,16 @@ button, input, select, textarea {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #6366f1, #10b981);
+  background: linear-gradient(135deg, #0ea5e9, #2563eb 55%, #10b981);
   display: grid;
   place-items: center;
-  font-weight: 800;
-  font-size: 18px;
   color: #fff;
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+}
+.brand-logo svg {
+  width: 24px;
+  height: 24px;
+  display: block;
 }
 .brand h1 {
   margin: 0;
@@ -187,7 +188,7 @@ button, input, select, textarea {
   z-index: 20;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  background: rgba(8, 13, 30, 0.72);
+  background: rgba(16, 21, 31, 0.88);
   border-bottom: 1px solid var(--border);
   padding: 14px 26px;
   display: flex;
@@ -354,7 +355,7 @@ body.light .topbar { background: rgba(255, 255, 255, 0.78); }
   -webkit-backdrop-filter: blur(20px);
 }
 .btn-primary {
-  background: linear-gradient(135deg, #6366f1, #22d3ee);
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
 }
 .score-hero-grid {
   display: grid;

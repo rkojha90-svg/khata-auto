@@ -43,17 +43,17 @@ class MainActivity : ComponentActivity() {
             var isDark by remember { mutableStateOf(true) }
             val scheme = if (isDark) {
                 darkColorScheme(
-                    background = Color(0xFF050916),
-                    surface = Color(0xFF121C38),
-                    primary = Color(0xFF6366F1),
+                    background = Color(0xFF0A0D14),
+                    surface = Color(0xFF151B27),
+                    primary = Color(0xFF3B82F6),
                     secondary = Color(0xFF10B981),
-                    tertiary = Color(0xFF22D3EE)
+                    tertiary = Color(0xFF06B6D4)
                 )
             } else {
                 lightColorScheme(
-                    background = Color(0xFFEEF4FF),
+                    background = Color(0xFFF3F6FB),
                     surface = Color(0xFFFFFFFF),
-                    primary = Color(0xFF4F46E5),
+                    primary = Color(0xFF2563EB),
                     secondary = Color(0xFF059669),
                     tertiary = Color(0xFF0891B2)
                 )
@@ -147,9 +147,9 @@ class MainActivity : ComponentActivity() {
         val totalExpense = txns.filter { it.type == "expense" }.sumOf { it.amount }
         val totalLoanEmi = txns.filter { it.category == "Loan & EMI" && it.type == "expense" }.sumOf { it.amount }
         val totalInvested = txns.filter { it.category == "Mutual Fund & Stocks" || it.category == "Gold & Silver" }.sumOf { it.amount }
-        val cardText = if (isDark) Color.White else Color(0xFF0F172A)
-        val mutedText = if (isDark) Color(0xFF9EB0D4) else Color(0xFF475569)
-        val cardBg = if (isDark) Color(0xFF121C38) else Color.White
+        val cardText = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+        val mutedText = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
+        val cardBg = if (isDark) Color(0xFF151B27) else Color.White
 
         // CIBIL-style estimated financial health score (300-900)
         val savingsPct = if (totalIncome > 0) ((totalIncome - totalExpense) / totalIncome) * 100.0 else if (totalExpense == 0.0) 50.0 else 0.0
