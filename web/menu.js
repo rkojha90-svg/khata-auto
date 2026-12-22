@@ -12,6 +12,12 @@
       b.onclick = () => { back.remove(); run(); };
       box.append(b);
     });
+    if (cls === 'bottom') {
+      const row = el('label', 'sheet-item sheet-month', '<span>📅</span>'), sel = $('monthFilter').cloneNode(true);
+      sel.removeAttribute('id'); sel.value = $('monthFilter').value;
+      sel.onchange = () => { $('monthFilter').value = sel.value; $('monthFilter').dispatchEvent(new Event('change')); back.remove(); };
+      row.append(sel); box.querySelector('h3').after(row);
+    }
     back.onclick = (e) => { if (e.target === back) back.remove(); };
     back.append(box); document.body.append(back);
   }
@@ -28,6 +34,7 @@
   const more = el('button', 'bnav-btn more-btn', '<b></b><b></b><b></b>');
   more.setAttribute('aria-label', 'More');
   more.onclick = () => sheet('bottom', 'More', [
+    ['<svg class="plus-ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', 'Add entry', () => $('btnQuickAdd').click()],
     ['🤖', 'Auto capture', () => go('android')], ['⚙', 'Settings', () => go('settings')],
     ['📋', 'Load sample data', () => window.loadSample()], ['🗑', 'Remove sample data', () => window.removeSample()],
     ['⚡', 'Demo SMS test', () => $('btnDemoSms').click()],
@@ -49,7 +56,7 @@
   const theme = capsule('Light / dark mode', sun, moon, !document.body.classList.contains('light'), () => $('btnTopTheme').click());
   const lang = capsule('Hindi / English', '<em>A</em>', '<em>अ</em>', hindi, () => window.toggleLang());
   const row = el('div', 'switch-row'); row.append(theme, lang);
-  document.querySelector('.topbar').append(row);
+  document.querySelector('.topbar-actions').prepend(row);
   new MutationObserver(() => {
     const dark = !document.body.classList.contains('light');
     theme.classList.toggle('on', dark); theme.setAttribute('aria-checked', dark);
