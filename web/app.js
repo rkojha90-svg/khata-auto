@@ -1713,9 +1713,36 @@
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  // Inside the Android app: pull auto-captured SMS/alerts and use native share, print and permissions
+  function setupNative() {
+    const N = window.Native;
+    if (!N) return;
+    window.nativeSync = () => {
+      const list = JSON.parse(N.pending());
+      if (!list.length) return;
+      const out = Store.addTransactionsWithDedup(state, list);
+      Store.saveState(state);
+      N.ack(JSON.stringify(list.map((x) => x.id)));
+      renderAll();
+      if (out.added) showToast(`Added ${out.added} new entries`);
+    };
+    Store.downloadFile = (name, content) => N.share(name, content);
+    window.print = () => N.print();
+    const row = (id, label) => `<button class="btn btn-primary" id="${id}">${label}</button>`;
+    $('view-android').innerHTML = `<div class="kpi-card native-panel"><h3>Auto capture</h3>
+      <p class="helper-note">Bank, card and UPI messages are recorded on this phone.</p>
+      ${row('natSms', '📩 Allow SMS')}${row('natScan', '⚡ Scan last 30 days')}${row('natAlerts', '🔔 Payment app alerts')}${row('natUpdate', '⬇ Check for update')}</div>`;
+    $('natSms').onclick = () => N.allowSms();
+    $('natScan').onclick = () => N.scanSms();
+    $('natAlerts').onclick = () => N.openAlerts();
+    $('natUpdate').onclick = () => N.checkUpdate();
+    window.nativeSync();
+  }
+
   populateStaticSelects();
   applyThemeAndLang();
   bindEvents();
   renderAll();
   setupAutoCloudSyncTimer();
+  setupNative();
 })();

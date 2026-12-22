@@ -1178,3 +1178,10 @@ textarea { border-radius: 14px; }
 .btn-primary:hover { background: #f7ca00; }
 .ux-ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .nav-ico, .kpi-ico-pill, .txn-ico, .kpi-card .kpi-ico-pill { background: none; }
+.bottom-nav { overflow-x: auto; grid-template-columns: none; justify-content: flex-start; }
+.bnav-btn { flex: 1 0 64px; }
+.native-panel { display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 780px) {
+  .topbar { flex-wrap: wrap; gap: 8px; }
+  .topbar-actions { flex-wrap: wrap; }
+}

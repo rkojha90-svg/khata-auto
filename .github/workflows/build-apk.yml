@@ -6,6 +6,7 @@ on:
     branches: [ main, master, amazon-look ]
     paths:
       - 'android/**'
+      - 'web/**'
 
 permissions:
   contents: write
