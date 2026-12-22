@@ -101,7 +101,7 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     return {
       version: 1,
       lang: 'hi', // 'hi' (Hinglish) | 'en' (English)
-      theme: 'dark',
+      theme: 'light',
       currency: 'INR',
       openingBalance: 47450,
       monthlyBudget: 45000,

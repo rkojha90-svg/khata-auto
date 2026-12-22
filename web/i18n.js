@@ -7,7 +7,7 @@
       appTag: 'Auto Income & Expense Tracker',
       navDashboard: 'Dashboard',
       navImport: 'Auto Import',
-      navTransactions: 'Hisab',
+      navTransactions: 'Ledger',
       navCards: 'Cards',
       navLoans: 'Loans / EMI',
       navWealth: 'Investments',

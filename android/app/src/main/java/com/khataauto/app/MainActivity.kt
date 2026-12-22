@@ -540,10 +540,20 @@ class MainActivity : ComponentActivity() {
             var smsText by remember { mutableStateOf("") }
             AlertDialog(
                 onDismissRequest = { showPasteDialog = false },
-                title = { Text("Paste an SMS") },
-                text = { OutlinedTextField(smsText, { smsText = it }, label = { Text("Bank / UPI / Card / EMI / MF SMS") }, modifier = Modifier.fillMaxWidth().height(120.dp)) },
+                title = { Text("Paste SMS or backup") },
+                text = { OutlinedTextField(smsText, { smsText = it }, label = { Text("Bank SMS, or JSON backup text") }, modifier = Modifier.fillMaxWidth().height(120.dp)) },
                 confirmButton = {
                     Button(shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD814), contentColor = Color(0xFF0F1111)), onClick = {
+                        if (smsText.trim().startsWith("[")) {
+                            val n = runCatching {
+                                val arr = org.json.JSONArray(smsText.trim())
+                                TransactionStore.addBatch(this, List(arr.length()) { TxnRecord.fromJson(arr.getJSONObject(it)) })
+                            }.getOrNull()
+                            txns = TransactionStore.loadAll(this)
+                            Toast.makeText(this, if (n != null) "Restored $n entries" else "Backup text is not valid", Toast.LENGTH_SHORT).show()
+                            if (n != null) showPasteDialog = false
+                            return@Button
+                        }
                         val parsed = TransactionParser.parse(smsText, source = "sms")
                         if (parsed != null) {
                             TransactionStore.addIfUnique(this@MainActivity, parsed)

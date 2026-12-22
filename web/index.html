@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#6366f1" />
+  <meta name="theme-color" content="#131921" />
   <title>KhataAuto — Auto Income &amp; Expense Tracker</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="light">
   <div class="app-shell">
     <!-- Sidebar (Desktop) -->
     <aside class="sidebar">
@@ -30,7 +30,7 @@
       <nav class="nav-list">
         <button class="nav-btn active" data-view="dashboard"><span class="nav-ico">📊</span><span data-i18n="navDashboard">Dashboard</span></button>
         <button class="nav-btn" data-view="import"><span class="nav-ico">⚡</span><span data-i18n="navImport">Auto Import</span></button>
-        <button class="nav-btn" data-view="transactions"><span class="nav-ico">📒</span><span data-i18n="navTransactions">Hisab</span><span class="nav-count" id="navCntTxns">0</span></button>
+        <button class="nav-btn" data-view="transactions"><span class="nav-ico">📒</span><span data-i18n="navTransactions">Ledger</span><span class="nav-count" id="navCntTxns">0</span></button>
         <button class="nav-btn" data-view="cards"><span class="nav-ico">💳</span><span data-i18n="navCards">Cards</span><span class="nav-count" id="navCntCards">0</span></button>
         <button class="nav-btn" data-view="loans"><span class="nav-ico">🏦</span><span data-i18n="navLoans">Loans / EMI</span><span class="nav-count" id="navCntLoans">0</span></button>
         <button class="nav-btn" data-view="wealth"><span class="nav-ico">💎</span><span data-i18n="navWealth">Investments</span><span class="nav-count" id="navCntInv">0</span></button>
@@ -84,7 +84,7 @@
             <div class="kpi-card balance">
               <div class="kpi-label"><span data-i18n="bankBalance">Bank Balance</span><span class="kpi-ico-pill">🏦</span></div>
               <div class="kpi-value" id="kpiBalance">₹0</div>
-              <div class="kpi-sub" id="kpiSavingsSub">Net Bachat: ₹0</div>
+              <div class="kpi-sub" id="kpiSavingsSub">Net savings: ₹0</div>
             </div>
             <div class="kpi-card cards">
               <div class="kpi-label"><span data-i18n="cardDue">Credit Card Due</span><span class="kpi-ico-pill">💳</span></div>
@@ -642,7 +642,7 @@
   <nav class="bottom-nav">
     <button class="bnav-btn active" data-view="dashboard"><span>📊</span>Home</button>
     <button class="bnav-btn" data-view="import"><span>⚡</span>Import</button>
-    <button class="bnav-btn" data-view="transactions"><span>📒</span>Hisab</button>
+    <button class="bnav-btn" data-view="transactions"><span>📒</span>Ledger</button>
     <button class="bnav-btn" data-view="cards"><span>💳</span>Cards</button>
     <button class="bnav-btn" data-view="loans"><span>🏦</span>EMI</button>
     <button class="bnav-btn" data-view="settings"><span>⚙️</span>Set</button>
@@ -956,5 +956,6 @@
   <script defer src="./supabase-sync.js"></script>
   <script defer src="./charts.js"></script>
   <script defer src="./app.js"></script>
+  <script src="./ux.js"></script>
 </body>
 </html>

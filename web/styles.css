@@ -1159,3 +1159,22 @@ body.privacy-blur .gain-neg {
   .form-grid { grid-template-columns: 1fr; }
   .toast { bottom: 78px; right: 14px; left: 14px; text-align: center; }
 }
+
+/* Marketplace look: navy header, white cards, yellow pill buttons, orange accent */
+body { --primary: #007185; --primary-hover: #c45500; --radius: 10px; --radius-sm: 8px; }
+body.light { --bg: #eaeded; --bg-soft: #fff; --bg-card: #fff; --bg-elevated: #f0f2f2; --border: #d5d9d9; --text: #0f1111; --text-muted: #565959; --income: #007600; --expense: #b12704; --shadow: 0 1px 3px rgba(15,17,17,.12); }
+body, body.light { background-image: none; }
+.sidebar, body.light .sidebar { background: #131921; color: #fff; border: 0; }
+.sidebar .brand span, .sidebar .nav-btn, .sidebar .nav-count { color: #ddd; }
+.sidebar .nav-btn:hover { background: #232f3e; color: #fff; }
+.sidebar .nav-btn.active { background: #232f3e; color: #fff; border: 0; box-shadow: inset 3px 0 0 #ff9900; }
+.sidebar .chip-btn, .sidebar .btn { background: #232f3e; color: #fff; border-color: #37475a; }
+.brand-logo { background: none; box-shadow: none; color: #ff9900; }
+.topbar, body.light .topbar { background: #232f3e; color: #fff; border: 0; }
+.topbar .btn, .topbar .month-select { background: #fff; color: #0f1111; }
+.btn, .chip-btn, .month-select, input:not([type=checkbox]):not([type=radio]), select { border-radius: 999px; }
+textarea { border-radius: 14px; }
+.btn-primary, .topbar .btn-primary { background: #ffd814; border-color: #fcd200; color: #0f1111; box-shadow: none; }
+.btn-primary:hover { background: #f7ca00; }
+.ux-ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.nav-ico, .kpi-ico-pill, .txn-ico, .kpi-card .kpi-ico-pill { background: none; }
