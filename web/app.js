@@ -944,7 +944,25 @@
       and you save about <strong style="color:var(--income);">${fmtINR(res.interestSaved)} interest</strong>.`;
   }
 
+  function syncDemoChip() {
+    let chip = $('clearDemo');
+    if (!chip) {
+      chip = document.createElement('button');
+      chip.id = 'clearDemo'; chip.className = 'btn btn-sm';
+      chip.textContent = 'Remove demo entries';
+      chip.onclick = () => {
+        if (!confirm('Remove the demo entries? Your own entries stay.')) return;
+        state.transactions = state.transactions.filter((t) => !t.demo);
+        Store.saveState(state);
+        renderAll();
+      };
+      $('dueBannerSlot').before(chip);
+    }
+    chip.style.display = state.transactions.some((t) => t.demo) ? '' : 'none';
+  }
+
   function renderAll() {
+    syncDemoChip();
     populateMonthFilter();
     if ($('navCntTxns')) $('navCntTxns').textContent = state.transactions.length;
     if ($('navCntCards')) $('navCntCards').textContent = (state.cards || []).length;
@@ -1011,6 +1029,7 @@
 
   function loadDemoSmsAndImport() {
     const res = parseBulkMessages(Store.SAMPLE_SMS_PACK, 'sms');
+    res.transactions.forEach((t) => { t.demo = true; });
     const out = Store.addTransactionsWithDedup(state, res.transactions);
     renderAll();
     if (out.added > 0) {

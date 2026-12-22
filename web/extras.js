@@ -31,7 +31,7 @@
       ['Top category', `${top[0]} (${inr(top[1])})`],
       ['Biggest expense', `${big.merchant} (${inr(big.amount)})`],
     ];
-    box.innerHTML = '<h3 class="card-title">📊 Smart insights</h3>' + rows.map(([a, b]) => `<div class="smart-row"><span>${a}</span><strong class="txn-amt">${esc(b)}</strong></div>`).join('');
+    box.innerHTML = '<h3 class="card-title">💡 Smart insights</h3>' + rows.map(([a, b]) => `<div class="smart-row"><span>${a}</span><strong class="txn-amt">${esc(b)}</strong></div>`).join('');
   };
 
   // Report actions, icons only
@@ -77,4 +77,24 @@
     window.syncLock = () => { $('natLock').checked = N.lockOn(); };
   }
   window.onUpdate(JSON.parse(N.updateState()));
+})();
+
+/* Quick actions on the dashboard, and one tap to remove demo entries. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const N = window.Native;
+  const row = document.createElement('div');
+  row.className = 'quick-row';
+  const actions = [
+    ...(N ? [['⚡', 'Scan SMS', () => N.scanSms()]] : []),
+    ['✎', 'Add entry', () => $('btnQuickAdd').click()],
+    ['📋', 'Import', () => document.querySelector('.bnav-btn[data-view=import]').click()],
+    ['📈', 'Reports', () => document.querySelector('.bnav-btn[data-view=reports]').click()],
+  ];
+  actions.forEach(([ico, label, run]) => {
+    const b = document.createElement('button');
+    b.className = 'quick'; b.innerHTML = `<span>${ico}</span>${label}`; b.onclick = run;
+    row.append(b);
+  });
+  $('dueBannerSlot').before(row);
 })();

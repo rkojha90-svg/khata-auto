@@ -91,6 +91,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         guard()
+        // Catch up on any SMS the background receiver missed
+        if (hasSmsPerm()) thread {
+            if (runCatching { scanPastSms(3) }.getOrDefault(0) > 0) runOnUiThread { refresh() }
+        }
         if (waitingPermission && android.os.Build.VERSION.SDK_INT >= 26 && packageManager.canRequestPackageInstalls()) { waitingPermission = false; install() }
         refresh()
         // Look for a new version on open and whenever the app is returned to after 6 hours
