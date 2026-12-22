@@ -34,6 +34,7 @@
         <button class="nav-btn" data-view="cards"><span class="nav-ico">💳</span><span data-i18n="navCards">Cards</span><span class="nav-count" id="navCntCards">0</span></button>
         <button class="nav-btn" data-view="loans"><span class="nav-ico">🏦</span><span data-i18n="navLoans">Loans / EMI</span><span class="nav-count" id="navCntLoans">0</span></button>
         <button class="nav-btn" data-view="wealth"><span class="nav-ico">💎</span><span data-i18n="navWealth">Investments</span><span class="nav-count" id="navCntInv">0</span></button>
+        <button class="nav-btn" data-view="guide"><span class="nav-ico">💡</span><span>Money guide</span></button>
         <button class="nav-btn" data-view="book"><span class="nav-ico">📒</span><span>Finance book</span></button>
         <button class="nav-btn" data-view="reports"><span class="nav-ico">📈</span><span data-i18n="navReports">Reports</span></button>
         <button class="nav-btn" data-view="android"><span class="nav-ico">🤖</span><span data-i18n="navAndroid">Android Auto</span></button>
@@ -411,6 +412,7 @@
 
         <!-- REPORTS & ANALYTICS -->
         <section class="view" id="view-book"></section>
+        <section class="view" id="view-guide"></section>
         <section class="view" id="view-reports">
           <div class="card" style="margin-bottom:16px;">
             <div class="card-header" style="margin-bottom:4px;">
@@ -642,6 +644,7 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="bottom-nav">
+    <button class="bnav-btn" data-view="guide">Guide</button>
     <button class="bnav-btn" data-view="book">Book</button>
     <button class="bnav-btn active" data-view="dashboard"><span>📊</span>Home</button>
     <button class="bnav-btn" data-view="import"><span>⚡</span>Import</button>
@@ -965,6 +968,7 @@
   <script src="./extras.js"></script>
   <script src="./menu.js"></script>
   <script src="./book.js"></script>
+  <script src="./guide.js"></script>
   <script src="./ux.js"></script>
   <script src="./lang.js"></script>
 </body>

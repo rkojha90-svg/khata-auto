@@ -206,6 +206,24 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share summary"))
         }
 
+        @JavascriptInterface fun fetchNews(url: String) {
+            if (!url.startsWith("https://news.google.com/rss/")) return
+            Thread {
+                val items = org.json.JSONArray()
+                try {
+                    val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 15000
+                    c.readTimeout = 15000
+                    val xml = c.inputStream.bufferedReader().use { it.readText() }
+                    for (m in Regex("<item>.*?<title>(.*?)</title>.*?<link>(.*?)</link>", RegexOption.DOT_MATCHES_ALL).findAll(xml).take(12)) {
+                        items.put(org.json.JSONObject().put("title", android.text.Html.fromHtml(m.groupValues[1], 0).toString()).put("link", m.groupValues[2]))
+                    }
+                } catch (_: Exception) {
+                }
+                runOnUiThread { web.evaluateJavascript("window.onNews && window.onNews($items)", null) }
+            }.start()
+        }
+
         @JavascriptInterface fun print() = runOnUiThread {
             (getSystemService(PRINT_SERVICE) as PrintManager)
                 .print("KhataAuto report", web.createPrintDocumentAdapter("KhataAuto report"), PrintAttributes.Builder().build())
