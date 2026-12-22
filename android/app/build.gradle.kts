@@ -15,6 +15,17 @@ android {
         versionName = System.getenv("APP_VERSION") ?: "1.9.0"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            System.getenv("KHATA_KEYSTORE")?.takeIf { it.isNotBlank() }?.let {
+                storeFile = file(it)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
