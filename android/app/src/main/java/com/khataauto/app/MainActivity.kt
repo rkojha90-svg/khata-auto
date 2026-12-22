@@ -97,8 +97,8 @@ class MainActivity : ComponentActivity() {
         }
         if (waitingPermission && android.os.Build.VERSION.SDK_INT >= 26 && packageManager.canRequestPackageInstalls()) { waitingPermission = false; install() }
         refresh()
-        // Look for a new version on open and whenever the app is returned to after 6 hours
-        if (System.currentTimeMillis() - lastCheck > 6 * 60 * 60 * 1000L) {
+        // Look for a new version on open and whenever the app is returned to after 5 minutes
+        if (System.currentTimeMillis() - lastCheck > 5 * 60 * 1000L) {
             lastCheck = System.currentTimeMillis()
             checkUpdate(quiet = true)
         }
@@ -170,11 +170,15 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface fun allowSms() = runOnUiThread { requestSms() }
 
-        @JavascriptInterface fun scanSms() = runOnUiThread {
+        @JavascriptInterface fun scanSms() = scan(30)
+
+        @JavascriptInterface fun scanYear() = scan(365)
+
+        private fun scan(days: Int) = runOnUiThread {
             if (!hasSmsPerm()) requestSms() else {
                 toast("Scanning SMS...")
                 thread {
-                    val res = runCatching { scanPastSms(30) }
+                    val res = runCatching { scanPastSms(days) }
                     runOnUiThread {
                         toast(res.fold({ "Found $it new entries" }, { "Scan failed: ${it.message}" }))
                         refresh()

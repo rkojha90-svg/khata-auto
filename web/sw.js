@@ -1,8 +1,8 @@
-const CACHE_NAME = 'khataauto-v20';
+const CACHE_NAME = 'khataauto-v21';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css', './ux.js', './menu.js', './extras.js',
+  './styles.css', './ux.js', './book.js', './menu.js', './extras.js',
   './i18n.js',
   './parser.js',
   './store.js',
