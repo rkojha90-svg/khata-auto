@@ -29,6 +29,8 @@
   more.setAttribute('aria-label', 'More');
   more.onclick = () => sheet('bottom', 'More', [
     ['🤖', 'Auto capture', () => go('android')], ['⚙', 'Settings', () => go('settings')],
+    ['🌐', document.documentElement.lang === 'hi' || localStorage.getItem('khata_ui_lang') === 'hi' ? 'English' : 'हिन्दी', () => window.toggleLang()],
+    ['📋', 'Load sample data', () => window.loadSample()], ['🗑', 'Remove sample data', () => window.removeSample()],
     ['🌙', 'Light / dark mode', () => $('btnTopTheme').click()], ['⚡', 'Demo SMS test', () => $('btnDemoSms').click()],
   ]);
   document.querySelector('.bottom-nav').append(more);

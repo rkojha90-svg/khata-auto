@@ -9,6 +9,7 @@
   const { t } = window.KhataI18n;
 
   let state = Store.loadState();
+  state.lang = 'en'; // Hindi is applied on top by lang.js
   {
     const samples = { cc_hdfc_7712: 12500, cc_icici_9024: 3200 };
     const fake = (c) => samples[c.id] === c.openingDue && !state.transactions.some((t) => !t.demo && t.accountLast4 === c.last4);
@@ -956,21 +957,36 @@
       and you save about <strong style="color:var(--income);">${fmtINR(res.interestSaved)} interest</strong>.`;
   }
 
+  window.loadSample = () => {
+    loadDemoSmsAndImport();
+    const add = (list, items) => items.forEach((x) => { if (!list.some((y) => y.id === x.id)) list.push(Object.assign(x, { demo: true })); });
+    add(state.loans, Store.createSampleLoans());
+    add(state.investments, Store.createSampleInvestments());
+    add(state.goals, Store.createSampleGoals());
+    add(state.cards, [{ id: 'demo_cc', name: 'HDFC Regalia', bank: 'HDFC Bank', last4: '7712', limit: 150000, openingDue: 12500, dueDay: 22, color: '#0d9488' }]);
+    const day = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
+    add(state.records || (state.records = []), [['Insurance', 'LIC policy', 12000], ['FD / RD', 'SBI FD', 50000], ['Money lent', 'Ravi', 3000], ['Bill / Rent', 'Electricity', 1800]]
+      .map((r, i) => ({ id: 'demo_rec_' + i, type: r[0], name: r[1], amount: r[2], date: day })));
+    Store.saveState(state);
+    renderAll();
+  };
+  window.removeSample = () => {
+    if (!confirm('Remove the sample data? Your own entries stay.')) return;
+    ['transactions', 'cards', 'loans', 'investments', 'goals', 'records'].forEach((k) => { if (state[k]) state[k] = state[k].filter((x) => !x.demo); });
+    Store.saveState(state);
+    renderAll();
+  };
+
   function syncDemoChip() {
     let chip = $('clearDemo');
     if (!chip) {
       chip = document.createElement('button');
       chip.id = 'clearDemo'; chip.className = 'btn btn-sm';
-      chip.textContent = 'Remove demo entries';
-      chip.onclick = () => {
-        if (!confirm('Remove the demo entries? Your own entries stay.')) return;
-        state.transactions = state.transactions.filter((t) => !t.demo);
-        Store.saveState(state);
-        renderAll();
-      };
+      chip.textContent = 'Remove sample data';
+      chip.onclick = () => window.removeSample();
       $('dueBannerSlot').before(chip);
     }
-    chip.style.display = state.transactions.some((t) => t.demo) ? '' : 'none';
+    chip.style.display = ['transactions', 'cards', 'loans', 'investments', 'goals', 'records'].some((k) => (state[k] || []).some((x) => x.demo)) ? '' : 'none';
   }
 
   function renderAll() {
