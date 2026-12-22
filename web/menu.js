@@ -1,0 +1,74 @@
+/* Phone navigation (three-line drawer, three-dot menu), spending calendar and month summary sharing. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const go = (v) => document.querySelector(`.bnav-btn[data-view=${v}]`).click();
+  const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
+
+  function sheet(cls, title, items) {
+    const back = el('div', 'sheet-back');
+    const box = el('div', `sheet ${cls}`, `<h3>${title}</h3>`);
+    items.forEach(([ico, label, run]) => {
+      const b = el('button', 'sheet-item', `<span>${ico}</span>${label}`);
+      b.onclick = () => { back.remove(); run(); };
+      box.append(b);
+    });
+    back.onclick = (e) => { if (e.target === back) back.remove(); };
+    back.append(box); document.body.append(back);
+  }
+
+  const burger = el('button', 'icon-plain menu-btn', '<i></i><i></i><i></i>');
+  burger.setAttribute('aria-label', 'Menu');
+  burger.onclick = () => sheet('left', 'KhataAuto', [
+    ['🏠', 'Home', () => go('dashboard')], ['💳', 'Cards', () => go('cards')],
+    ['🏦', 'Loans / EMI', () => go('loans')], ['💎', 'Investments', () => go('wealth')],
+    ['📈', 'Reports', () => go('reports')],
+  ]);
+  document.querySelector('.topbar-left').prepend(burger);
+
+  const more = el('button', 'bnav-btn more-btn', '<b></b><b></b><b></b>');
+  more.setAttribute('aria-label', 'More');
+  more.onclick = () => sheet('bottom', 'More', [
+    ['🤖', 'Auto capture', () => go('android')], ['⚙', 'Settings', () => go('settings')],
+    ['🌙', 'Light / dark mode', () => $('btnTopTheme').click()], ['⚡', 'Demo SMS test', () => $('btnDemoSms').click()],
+  ]);
+  document.querySelector('.bottom-nav').append(more);
+
+  const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const base = window.khataExtras;
+  window.khataExtras = (state) => {
+    base(state);
+    let card = $('calCard');
+    if (!card) { card = el('div', 'kpi-card cal'); card.id = 'calCard'; $('smartCard').after(card); }
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    const key = `${y}-${String(m + 1).padStart(2, '0')}`;
+    const month = state.transactions.filter((t) => String(t.date).startsWith(key));
+    const byDay = {};
+    month.filter((t) => t.type === 'expense').forEach((t) => { const d = Number(String(t.date).slice(8, 10)); byDay[d] = (byDay[d] || 0) + Number(t.amount || 0); });
+    const max = Math.max(1, ...Object.values(byDay));
+    const name = now.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+    card.innerHTML = `<div class="cal-head"><h3 class="card-title">📅 ${name}</h3><button class="icon-plain" aria-label="Share summary" title="Share summary">⬆</button></div><div class="cal-grid"></div><div class="cal-day"></div>`;
+    const grid = card.querySelector('.cal-grid');
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d) => grid.append(el('small', '', d)));
+    for (let i = 0; i < new Date(y, m, 1).getDay(); i++) grid.append(el('span', ''));
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+      const b = el('button', d === now.getDate() ? 'today' : '', String(d));
+      if (byDay[d]) b.style.background = `rgba(13,148,136,${0.18 + 0.5 * (byDay[d] / max)})`;
+      b.onclick = () => {
+        const list = month.filter((t) => Number(String(t.date).slice(8, 10)) === d);
+        card.querySelector('.cal-day').innerHTML = list.length
+          ? list.map((t) => `<div class="smart-row"><span>${esc(t.merchant)}</span><strong class="txn-amt">${t.type === 'income' ? '+' : '-'}${inr(t.amount)}</strong></div>`).join('')
+          : '<p class="helper-note">No entries on this day.</p>';
+      };
+      grid.append(b);
+    }
+    card.querySelector('.cal-head button').onclick = () => {
+      const sum = (type) => month.filter((t) => t.type === type).reduce((a, t) => a + Number(t.amount || 0), 0);
+      const text = `KhataAuto summary, ${name}\nIncome: ${inr(sum('income'))}\nExpense: ${inr(sum('expense'))}\nEntries: ${month.length}`;
+      if (window.Native && window.Native.shareText) window.Native.shareText(text);
+      else if (navigator.share) navigator.share({ text }).catch(() => {});
+      else navigator.clipboard.writeText(text);
+    };
+  };
+  window.khataRender && window.khataRender();
+})();

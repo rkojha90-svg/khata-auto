@@ -198,6 +198,10 @@ class MainActivity : ComponentActivity() {
             }, name))
         }
 
+        @JavascriptInterface fun shareText(text: String) = runOnUiThread {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Share summary"))
+        }
+
         @JavascriptInterface fun print() = runOnUiThread {
             (getSystemService(PRINT_SERVICE) as PrintManager)
                 .print("KhataAuto report", web.createPrintDocumentAdapter("KhataAuto report"), PrintAttributes.Builder().build())

@@ -1765,4 +1765,5 @@
   renderAll();
   setupAutoCloudSyncTimer();
   setupNative();
+  window.khataRender = renderAll;
 })();
