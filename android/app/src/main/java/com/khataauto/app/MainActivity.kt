@@ -34,6 +34,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.khataauto.app.ui.*
 import com.khataauto.app.data.SupabaseSync
 import com.khataauto.app.data.TransactionStore
 import com.khataauto.app.data.TxnRecord
@@ -42,26 +52,32 @@ import com.khataauto.app.updater.AppUpdater
 import java.util.Locale
 import kotlin.concurrent.thread
 
+private val Navy = Color(0xFF131921)
+private val NavyLight = Color(0xFF232F3E)
+private val Orange = Color(0xFFFF9900)
+private val Teal = Color(0xFF007185)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            var isDark by remember { mutableStateOf(true) }
+            val ui = getSharedPreferences("khataauto_ui", MODE_PRIVATE)
+            var isDark by remember { mutableStateOf(ui.getBoolean("dark", false)) }
             val scheme = if (isDark) {
                 darkColorScheme(
-                    background = Color(0xFF0A0D14),
-                    surface = Color(0xFF151B27),
-                    surfaceVariant = Color(0xFF1E2636),
-                    primary = Color(0xFF3B82F6),
+                    background = Color(0xFF0F1111),
+                    surface = Color(0xFF1A1F26),
+                    surfaceVariant = Color(0xFF232F3E),
+                    primary = Color(0xFF4FB3C4),
                     secondary = Color(0xFF10B981),
                     tertiary = Color(0xFF06B6D4)
                 )
             } else {
                 lightColorScheme(
-                    background = Color(0xFFF3F6FB),
+                    background = Color(0xFFEAEDED),
                     surface = Color(0xFFFFFFFF),
-                    surfaceVariant = Color(0xFFE7EEF9),
-                    primary = Color(0xFF2563EB),
+                    surfaceVariant = Color(0xFFF0F2F2),
+                    primary = Color(0xFF007185),
                     secondary = Color(0xFF059669),
                     tertiary = Color(0xFF0891B2)
                 )
@@ -69,7 +85,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = scheme) {
                 KhataAutoApp(
                     isDark = isDark,
-                    onToggleTheme = { isDark = !isDark },
+                    onToggleTheme = { isDark = !isDark; ui.edit().putBoolean("dark", isDark).apply() },
                     onOpenNotifAccess = { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                     onScanInbox = { scanPastSms(days = 30) },
                     onShareJson = { shareText("khataauto-export.json", TransactionStore.exportJson(this)) },
@@ -84,7 +100,7 @@ class MainActivity : ComponentActivity() {
 
     private fun scanPastSms(days: Int): Int {
         if (!hasSmsPerm()) {
-            Toast.makeText(this, "Grant SMS permission first in Auto tab", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Allow SMS access first", Toast.LENGTH_SHORT).show()
             return 0
         }
         val sinceMs = System.currentTimeMillis() - (days.toLong() * 24L * 60L * 60L * 1000L)
@@ -129,23 +145,17 @@ class MainActivity : ComponentActivity() {
         else -> Color(0xFF60A5FA)
     }
 
-    private fun categoryEmoji(cat: String, type: String): String = when {
-        type == "cc_payment" -> "💳"
-        cat == "Food & Dining" -> "🍔"
-        cat == "Groceries" -> "🛒"
-        cat == "Shopping" -> "🛍"
-        cat == "Fuel & Auto" -> "⛽"
-        cat == "Travel & Commute" -> "🚕"
-        cat == "Bills & Recharge" -> "⚡"
-        cat == "Rent & Housing" -> "🏠"
-        cat == "Entertainment" -> "🎬"
-        cat == "Medical & Health" -> "💊"
-        cat == "Loan & EMI" -> "🏦"
-        cat == "Mutual Fund & Stocks" -> "📈"
-        cat == "Gold & Silver" -> "🪙"
-        cat == "Salary" -> "💰"
-        cat == "Refund / Cashback" -> "↩"
-        else -> if (type == "income") "↗" else "💸"
+    private fun categoryIcon(cat: String, type: String): String = when {
+        type == "cc_payment" -> CARD
+        cat == "Food & Dining" -> FOOD
+        cat == "Groceries" || cat == "Shopping" -> CART
+        cat == "Fuel & Auto" || cat == "Travel & Commute" -> CAR
+        cat == "Bills & Recharge" -> ZAP
+        cat == "Rent & Housing" -> HOME
+        cat == "Loan & EMI" -> BANK
+        cat == "Mutual Fund & Stocks" || cat == "Gold & Silver" -> COINS
+        type == "income" -> TREND_UP
+        else -> WALLET
     }
 
     @Composable
@@ -157,7 +167,7 @@ class MainActivity : ComponentActivity() {
         onShareJson: () -> Unit,
         onShareCsv: () -> Unit
     ) {
-        var tab by remember { mutableStateOf("Home") }
+        var tab by rememberSaveable { mutableStateOf("Home") }
         var txns by remember { mutableStateOf(TransactionStore.loadAll(this)) }
         var sbCfg by remember { mutableStateOf(SupabaseSync.loadConfig(this)) }
         var showPasteDialog by remember { mutableStateOf(false) }
@@ -165,12 +175,28 @@ class MainActivity : ComponentActivity() {
         var activeFilter by remember { mutableStateOf("All") }
         var updateInfo by remember { mutableStateOf<AppUpdater.UpdateInfo?>(null) }
         var updateProgress by remember { mutableStateOf<Int?>(null) }
+        var deleteTx by remember { mutableStateOf<TxnRecord?>(null) }
+        var smsGranted by remember { mutableStateOf(hasSmsPerm()) }
         val appVer = remember { AppUpdater.currentVersionName(this) }
 
         val permLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
         ) {
-            Toast.makeText(this, "Permissions updated!", Toast.LENGTH_SHORT).show()
+            smsGranted = hasSmsPerm()
+            Toast.makeText(this, if (smsGranted) "SMS access allowed" else "SMS access not allowed", Toast.LENGTH_SHORT).show()
+        }
+
+        // Reload when returning to the app, so SMS captured in the background shows up
+        val owner = LocalLifecycleOwner.current
+        DisposableEffect(owner) {
+            val obs = LifecycleEventObserver { _, e ->
+                if (e == Lifecycle.Event.ON_RESUME) {
+                    txns = TransactionStore.loadAll(this@MainActivity)
+                    smsGranted = hasSmsPerm()
+                }
+            }
+            owner.lifecycle.addObserver(obs)
+            onDispose { owner.lifecycle.removeObserver(obs) }
         }
 
         LaunchedEffect(Unit) {
@@ -181,17 +207,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        val bg = if (isDark) Color(0xFF0A0D14) else Color(0xFFF3F6FB)
-        val surface = if (isDark) Color(0xFF151B27) else Color.White
-        val soft = if (isDark) Color(0xFF10151F) else Color(0xFFEAF0FA)
-        val borderCol = if (isDark) Color(0x2894A3B8) else Color(0x1E0F172A)
-        val textMain = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
-        val textMuted = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569)
-
         val totalIncome = txns.filter { it.type == "income" }.sumOf { it.amount }
         val totalExpense = txns.filter { it.type == "expense" }.sumOf { it.amount }
         val totalLoanEmi = txns.filter { it.category == "Loan & EMI" && it.type == "expense" }.sumOf { it.amount }
-        val totalInvested = txns.filter { it.category == "Mutual Fund & Stocks" || it.category == "Gold & Silver" }.sumOf { it.amount }
+        val totalInvested = txns.filter { (it.category == "Mutual Fund & Stocks" || it.category == "Gold & Silver") && it.type == "expense" }.sumOf { it.amount }
         val netSavings = totalIncome - totalExpense
 
         val savingsPct = if (totalIncome > 0) ((totalIncome - totalExpense) / totalIncome) * 100.0 else if (totalExpense == 0.0) 50.0 else 0.0
@@ -201,288 +220,250 @@ class MainActivity : ComponentActivity() {
         val invScore = when { totalInvested >= 50000 -> 92; totalInvested >= 10000 -> 78; totalInvested > 0 -> 65; else -> 42 }
         val aiScore = (300 + (((savingsScore * 0.40) + (dtiScore * 0.35) + (invScore * 0.25)) / 100.0 * 600)).toInt().coerceIn(300, 900)
         val (gradeLabel, gradeColor) = when {
-            aiScore >= 780 -> "EXCELLENT" to Color(0xFF10B981)
-            aiScore >= 720 -> "VERY GOOD" to Color(0xFF06B6D4)
-            aiScore >= 650 -> "GOOD" to Color(0xFF3B82F6)
-            aiScore >= 550 -> "FAIR" to Color(0xFFF59E0B)
-            else -> "NEEDS WORK" to Color(0xFFEF4444)
+            aiScore >= 780 -> "Excellent" to Color(0xFF10B981)
+            aiScore >= 720 -> "Very good" to Color(0xFF06B6D4)
+            aiScore >= 650 -> "Good" to Color(0xFF3B82F6)
+            aiScore >= 550 -> "Fair" to Color(0xFFF59E0B)
+            else -> "Needs work" to Color(0xFFEF4444)
+        }
+
+        val surface = if (isDark) Color(0xFF1A1F26) else Color.White
+        val bg = if (isDark) Color(0xFF0F1111) else Color(0xFFEAEDED)
+        val borderCol = if (isDark) Color(0xFF2F3742) else Color(0xFFD5D9D9)
+        val textMain = if (isDark) Color(0xFFF7F8F8) else Color(0xFF0F1111)
+        val textMuted = if (isDark) Color(0xFFA7B0B8) else Color(0xFF565959)
+        val link = if (isDark) Color(0xFF4FB3C4) else Teal
+
+        fun scanSms() {
+            if (!hasSmsPerm()) {
+                permLauncher.launch(arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS))
+                return
+            }
+            Toast.makeText(this, "Scanning SMS...", Toast.LENGTH_SHORT).show()
+            thread {
+                val res = runCatching { onScanInbox() }
+                runOnUiThread {
+                    txns = TransactionStore.loadAll(this)
+                    Toast.makeText(this, res.fold({ "Added $it new entries" }, { "Scan failed: ${it.message}" }), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        fun checkUpdate() {
+            thread {
+                val res = AppUpdater.checkForUpdate(this)
+                runOnUiThread {
+                    res.onSuccess { info ->
+                        updateInfo = if (info.isNewer) info else null
+                        Toast.makeText(this, if (info.isNewer) "Update v${info.versionName} is ready" else "You have the latest version $appVer", Toast.LENGTH_SHORT).show()
+                    }.onFailure { Toast.makeText(this, "Check failed: ${it.message}", Toast.LENGTH_SHORT).show() }
+                }
+            }
         }
 
         Scaffold(
             containerColor = bg,
             topBar = {
-                Row(
-                    modifier = Modifier.fillMaxWidth().background(soft).border(0.5.dp, borderCol).padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(
-                            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp))
-                                .background(Brush.linearGradient(listOf(Color(0xFF0EA5E9), Color(0xFF2563EB), Color(0xFF10B981)))),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("₹", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Light)
-                        }
-                        Column {
-                            Text("KhataAuto", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = textMain)
-                            Text("v$appVer • Smart Wealth Hub", fontSize = 11.sp, color = textMuted)
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        IconChip(if (isDark) "☀" else "🌙", surface, borderCol, textMain) { onToggleTheme() }
-                        IconChip("⟳", surface, borderCol, textMain) {
-                            thread {
-                                val res = AppUpdater.checkForUpdate(this@MainActivity)
-                                runOnUiThread {
-                                    res.onSuccess { info ->
-                                        updateInfo = if (info.isNewer) info else null
-                                        Toast.makeText(this@MainActivity, if (info.isNewer) "Update v${info.versionName} ready!" else "Latest v$appVer installed", Toast.LENGTH_SHORT).show()
-                                    }.onFailure { Toast.makeText(this@MainActivity, "Check failed: ${it.message}", Toast.LENGTH_SHORT).show() }
-                                }
+                Column(Modifier.fillMaxWidth().background(Navy)) {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text("Khata", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text("Auto", color = Orange, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             }
+                            Text("v$appVer  |  Smart money tracker", color = Color(0xFFCCCCCC), fontSize = 11.sp)
                         }
+                        IconButton(onClick = onToggleTheme) { Icon(icon(if (isDark) SUN else MOON), "Change theme", tint = Color.White) }
+                        IconButton(onClick = { checkUpdate() }) { Icon(icon(REFRESH), "Check for update", tint = Color.White) }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).height(46.dp)
+                            .clip(RoundedCornerShape(50)).background(Color.White),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it; if (it.isNotEmpty()) tab = "Ledger" },
+                            singleLine = true,
+                            textStyle = TextStyle(color = Color(0xFF0F1111), fontSize = 14.sp),
+                            modifier = Modifier.weight(1f).padding(horizontal = 18.dp),
+                            decorationBox = { inner ->
+                                if (searchQuery.isEmpty()) Text("Search merchant, bank or mode", color = Color(0xFF767676), fontSize = 14.sp)
+                                inner()
+                            }
+                        )
+                        Box(
+                            Modifier.width(54.dp).fillMaxHeight().background(Color(0xFFFEBD69)).clickable { tab = "Ledger" },
+                            contentAlignment = Alignment.Center
+                        ) { Icon(icon(if (searchQuery.isEmpty()) SEARCH else CLOSE), "Search", tint = Navy, modifier = Modifier.clickable { searchQuery = ""; tab = "Ledger" }) }
+                    }
+                    Row(Modifier.fillMaxWidth().background(NavyLight).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon(WALLET), null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Net balance  ${inr(netSavings)}", color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text("${txns.size} entries", color = Color(0xFFCCCCCC), fontSize = 12.sp)
                     }
                 }
             },
             bottomBar = {
-                NavigationBar(containerColor = soft, tonalElevation = 0.dp) {
-                    listOf("Home" to "📊", "Hisab" to "📒", "Auto" to "⚡", "Cloud" to "☁").forEach { (name, ico) ->
-                        NavigationBarItem(
-                            selected = tab == name,
-                            onClick = { tab = name },
-                            icon = { Text(ico, fontSize = 18.sp) },
-                            label = { Text(name, fontSize = 11.sp, fontWeight = if (tab == name) FontWeight.Bold else FontWeight.Medium) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color(0xFF3B82F6),
-                                selectedTextColor = Color(0xFF3B82F6),
-                                unselectedTextColor = textMuted,
-                                indicatorColor = Color(0xFF3B82F6).copy(alpha = 0.16f)
-                            )
-                        )
+                Column(Modifier.fillMaxWidth().background(surface)) {
+                    HorizontalDivider(color = borderCol)
+                    Row(Modifier.fillMaxWidth()) {
+                        listOf("Home" to HOME, "Ledger" to BOOK, "Auto" to ZAP, "Cloud" to CLOUD).forEach { (name, ic) ->
+                            val sel = tab == name
+                            val c = if (sel) link else textMuted
+                            Column(Modifier.weight(1f).clickable { tab = name }.padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.width(40.dp).height(3.dp).clip(RoundedCornerShape(50)).background(if (sel) link else Color.Transparent))
+                                Spacer(Modifier.height(7.dp))
+                                Icon(icon(ic), name, tint = c)
+                                Text(name, color = c, fontSize = 11.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
+                            }
+                        }
                     }
                 }
             }
         ) { innerPadding ->
-            Column(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 14.dp, vertical = 12.dp)) {
-                // Global In-App Update Banner
+            Column(Modifier.fillMaxSize().padding(innerPadding)) {
                 updateInfo?.let { info ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF10B981).copy(alpha = 0.18f))
-                            .border(1.dp, Color(0xFF10B981).copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("🚀 Update v${info.versionName} Available", color = textMain, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text(if (updateProgress != null) "Downloading ${updateProgress}%..." else "Tap Update to install inside app", color = textMuted, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth().background(surface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Update v${info.versionName} available", color = textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(if (updateProgress != null) "Downloading $updateProgress%" else "Install it inside the app", color = textMuted, fontSize = 12.sp)
                         }
-                        Button(
-                            enabled = updateProgress == null,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                            onClick = {
-                                updateProgress = 0
-                                thread {
-                                    val dl = AppUpdater.downloadApk(this@MainActivity, info.apkUrl) { pct -> runOnUiThread { updateProgress = pct } }
-                                    runOnUiThread {
-                                        updateProgress = null
-                                        dl.onSuccess { file ->
-                                            if (!AppUpdater.installApk(this@MainActivity, file)) {
-                                                Toast.makeText(this@MainActivity, "Allow 'Install unknown apps', then tap again", Toast.LENGTH_LONG).show()
-                                            }
-                                        }.onFailure { Toast.makeText(this@MainActivity, "Error: ${it.message}", Toast.LENGTH_LONG).show() }
-                                    }
+                        YellowButton(if (updateProgress != null) "$updateProgress%" else "Update", DOWNLOAD, enabled = updateProgress == null) {
+                            updateProgress = 0
+                            thread {
+                                val dl = AppUpdater.downloadApk(this@MainActivity, info.apkUrl) { pct -> runOnUiThread { updateProgress = pct } }
+                                runOnUiThread {
+                                    updateProgress = null
+                                    dl.onSuccess { file ->
+                                        if (!AppUpdater.installApk(this@MainActivity, file)) {
+                                            Toast.makeText(this@MainActivity, "Allow 'Install unknown apps', then tap again", Toast.LENGTH_LONG).show()
+                                        }
+                                    }.onFailure { Toast.makeText(this@MainActivity, "Error: ${it.message}", Toast.LENGTH_LONG).show() }
                                 }
-                            },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) { Text(if (updateProgress != null) "${updateProgress}%" else "Update", fontSize = 12.sp) }
+                            }
+                        }
                     }
-                    Spacer(Modifier.height(10.dp))
                 }
 
                 when (tab) {
-                    "Home" -> {
-                        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            // Hero AI Financial Scorecard (CIBIL-style)
-                            Column(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                                    .background(Brush.linearGradient(if (isDark) listOf(Color(0xFF162033), Color(0xFF10192A)) else listOf(Color.White, Color(0xFFEFF6FF))))
-                                    .border(1.dp, borderCol, RoundedCornerShape(18.dp))
-                                    .padding(16.dp)
-                            ) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("AI Financial Scorecard", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = textMain)
-                                        Text("CIBIL-style estimate (Not official CIBIL)", fontSize = 11.sp, color = textMuted)
-                                    }
-                                    Box(
-                                        modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(gradeColor.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(gradeLabel, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = gradeColor)
-                                    }
-                                }
-                                Spacer(Modifier.height(10.dp))
-                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("$aiScore", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = textMain)
-                                    Text("/ 900", fontSize = 14.sp, color = textMuted, modifier = Modifier.padding(bottom = 6.dp))
-                                    Spacer(Modifier.weight(1f))
-                                    Text("Net: ${inr(netSavings)}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (netSavings >= 0) Color(0xFF10B981) else Color(0xFFEF4444), modifier = Modifier.padding(bottom = 6.dp))
-                                }
+                    "Home" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth().background(surface).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 10.dp)) {
+                            Shortcut(SCAN, "Scan SMS", textMain) { scanSms() }
+                            Shortcut(PASTE, "Paste SMS", textMain) { showPasteDialog = true }
+                            Shortcut(BELL, "Alerts", textMain) { onOpenNotifAccess() }
+                            Shortcut(SHARE, "Export CSV", textMain) { onShareCsv() }
+                            Shortcut(CLOUD, "Sync", textMain) { tab = "Cloud" }
+                        }
+
+                        // Hero scorecard banner
+                        Column(
+                            Modifier.fillMaxWidth().background(Brush.verticalGradient(if (isDark) listOf(Color(0xFF17414A), bg) else listOf(Color(0xFFA8DDE4), bg))).padding(12.dp)
+                        ) {
+                            Card(surface, borderCol) {
+                                Text("Your money score", color = textMain, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("Estimate only, not an official CIBIL score", color = textMuted, fontSize = 12.sp)
                                 Spacer(Modifier.height(8.dp))
-                                LinearProgressIndicator(
-                                    progress = { ((aiScore - 300) / 600f).coerceIn(0.05f, 1f) },
-                                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(99.dp)),
-                                    color = gradeColor,
-                                    trackColor = borderCol
+                                Row(verticalAlignment = Alignment.Bottom) {
+                                    Text(if (txns.isEmpty()) "--" else "$aiScore", color = textMain, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+                                    Text("  / 900", color = textMuted, fontSize = 14.sp, modifier = Modifier.weight(1f).padding(bottom = 7.dp))
+                                    Text(if (txns.isEmpty()) "Add entries" else gradeLabel, color = if (txns.isEmpty()) textMuted else gradeColor, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(bottom = 7.dp))
+                                }
+                                Bar(if (txns.isEmpty()) 0f else (aiScore - 300) / 600f, Orange, borderCol)
+                            }
+                        }
+
+                        Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                KpiTile("Income", inr(totalIncome), TREND_UP, Color(0xFF007600), surface, borderCol, textMain, Modifier.weight(1f))
+                                KpiTile("Expense", inr(totalExpense), TREND_DOWN, Color(0xFFB12704), surface, borderCol, textMain, Modifier.weight(1f))
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                KpiTile("Loan / EMI", inr(totalLoanEmi), BANK, Color(0xFFC45500), surface, borderCol, textMain, Modifier.weight(1f))
+                                KpiTile("MF / Gold", inr(totalInvested), COINS, Teal, surface, borderCol, textMain, Modifier.weight(1f))
+                            }
+
+                            val modeTotals = txns.filter { it.type == "expense" }.groupBy { it.mode }.mapValues { e -> e.value.sumOf { it.amount } }.entries.sortedByDescending { it.value }
+                            if (modeTotals.isNotEmpty()) Card(surface, borderCol) {
+                                Text("Spending by payment mode", color = textMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                val maxMode = modeTotals.first().value.coerceAtLeast(1.0)
+                                modeTotals.take(5).forEach { (mode, amt) ->
+                                    Spacer(Modifier.height(10.dp))
+                                    Row {
+                                        Text(mode, color = textMain, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                        Text(inr(amt), color = textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Bar((amt / maxMode).toFloat(), modeBadgeColor(mode), borderCol)
+                                }
+                            }
+
+                            Card(surface, borderCol) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Recent transactions", color = textMain, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                                    if (txns.isNotEmpty()) Text("See all", color = link, fontSize = 13.sp, modifier = Modifier.clickable { tab = "Ledger" }.padding(4.dp))
+                                }
+                                if (txns.isEmpty()) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text("No entries yet. Scan your SMS to get started.", color = textMuted, fontSize = 13.sp)
+                                    Spacer(Modifier.height(10.dp))
+                                    YellowButton("Scan SMS", SCAN, Modifier.fillMaxWidth()) { scanSms() }
+                                }
+                                txns.take(5).forEachIndexed { i, tx ->
+                                    if (i > 0) HorizontalDivider(color = borderCol)
+                                    TxnRow(tx, textMain, textMuted) { deleteTx = tx }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+
+                    "Ledger" -> {
+                        Row(Modifier.fillMaxWidth().background(surface).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("All", "Income", "Expense", "PhonePe", "GPay", "Card", "Loan/EMI", "MF/Gold").forEach { label ->
+                                FilterChip(
+                                    selected = activeFilter == label, onClick = { activeFilter = label },
+                                    label = { Text(label, fontSize = 12.sp) }, shape = RoundedCornerShape(50),
+                                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFFFFD814), selectedLabelColor = Color(0xFF0F1111))
                                 )
                             }
-
-                            // 2x2 Glossy Digital KPI Grid
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                KpiTile("INCOME", inr(totalIncome), "↗", Color(0xFF10B981), surface, borderCol, textMuted, Modifier.weight(1f))
-                                KpiTile("EXPENSE", inr(totalExpense), "↘", Color(0xFFEF4444), surface, borderCol, textMuted, Modifier.weight(1f))
-                            }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                KpiTile("LOAN / EMI", inr(totalLoanEmi), "🏦", Color(0xFFF59E0B), surface, borderCol, textMuted, Modifier.weight(1f))
-                                KpiTile("MF / GOLD", inr(totalInvested), "📈", Color(0xFF06B6D4), surface, borderCol, textMuted, Modifier.weight(1f))
-                            }
-
-                            // Quick Actions Strip
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
-                                    onClick = {
-                                        val added = onScanInbox()
-                                        txns = TransactionStore.loadAll(this@MainActivity)
-                                        Toast.makeText(this@MainActivity, "Scanned 30d SMS: +$added new", Toast.LENGTH_SHORT).show()
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
-                                ) { Text("⚡ Scan SMS", fontSize = 12.sp) }
-                                OutlinedButton(onClick = { showPasteDialog = true }, modifier = Modifier.weight(1f)) {
-                                    Text("+ Paste SMS", fontSize = 12.sp)
-                                }
-                            }
-
-                            // Mode Breakdown Card
-                            val modeTotals = txns.filter { it.type == "expense" }.groupBy { it.mode }.mapValues { e -> e.value.sumOf { it.amount } }.entries.sortedByDescending { it.value }
-                            if (modeTotals.isNotEmpty()) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(surface).border(1.dp, borderCol, RoundedCornerShape(16.dp)).padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text("Payment Mode Breakdown", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = textMain)
-                                    val maxMode = modeTotals.first().value.coerceAtLeast(1.0)
-                                    modeTotals.take(5).forEach { (mode, amt) ->
-                                        val c = modeBadgeColor(mode)
-                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                Text(mode, fontSize = 12.sp, color = textMain, fontWeight = FontWeight.Medium)
-                                                Text(inr(amt), fontSize = 12.sp, color = c, fontWeight = FontWeight.Bold)
-                                            }
-                                            LinearProgressIndicator(
-                                                progress = { (amt / maxMode).toFloat().coerceIn(0.05f, 1f) },
-                                                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(99.dp)),
-                                                color = c,
-                                                trackColor = borderCol
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Recent 5 Entries
-                            if (txns.isNotEmpty()) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Recent Transactions", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = textMain)
-                                    Text("View All →", fontSize = 12.sp, color = Color(0xFF3B82F6), fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { tab = "Hisab" })
-                                }
-                                txns.take(5).forEach { tx -> TxnRow(tx, surface, borderCol, textMain, textMuted) { TransactionStore.deleteById(this@MainActivity, tx.id); txns = TransactionStore.loadAll(this@MainActivity) } }
-                            }
-                            Spacer(Modifier.height(12.dp))
                         }
-                    }
-
-                    "Hisab" -> {
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            placeholder = { Text("Search merchant, bank, mode...", fontSize = 13.sp) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("All", "Income", "Expense", "PhonePe", "GPay", "Card", "Loan/EMI", "MF/Gold").forEach { label ->
-                                FilterChip(selected = activeFilter == label, onClick = { activeFilter = label }, label = { Text(label, fontSize = 11.sp) })
+                        val filtered = txns.filter { tx ->
+                            val okFilter = when (activeFilter) {
+                                "Income" -> tx.type == "income"
+                                "Expense" -> tx.type == "expense"
+                                "PhonePe" -> tx.mode == "PhonePe"
+                                "GPay" -> tx.mode == "Google Pay"
+                                "Card" -> tx.mode.contains("Card", true)
+                                "Loan/EMI" -> tx.category == "Loan & EMI"
+                                "MF/Gold" -> tx.category == "Mutual Fund & Stocks" || tx.category == "Gold & Silver"
+                                else -> true
                             }
+                            val q = searchQuery.trim()
+                            okFilter && (q.isEmpty() || "${tx.merchant} ${tx.bank} ${tx.mode} ${tx.category} ${tx.ref}".contains(q, true))
                         }
-                        val filtered = remember(txns, activeFilter, searchQuery) {
-                            txns.filter { tx ->
-                                val okFilter = when (activeFilter) {
-                                    "Income" -> tx.type == "income"
-                                    "Expense" -> tx.type == "expense"
-                                    "PhonePe" -> tx.mode == "PhonePe"
-                                    "GPay" -> tx.mode == "Google Pay"
-                                    "Card" -> tx.mode.contains("Card", true)
-                                    "Loan/EMI" -> tx.category == "Loan & EMI"
-                                    "MF/Gold" -> tx.category == "Mutual Fund & Stocks" || tx.category == "Gold & Silver"
-                                    else -> true
-                                }
-                                val q = searchQuery.trim().lowercase(Locale.US)
-                                val okSearch = q.isEmpty() || "${tx.merchant} ${tx.bank} ${tx.mode} ${tx.category} ${tx.ref}".lowercase(Locale.US).contains(q)
-                                okFilter && okSearch
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text("Showing ${filtered.size} entries", fontSize = 12.sp, color = textMuted)
-                        Spacer(Modifier.height(8.dp))
-                        if (filtered.isEmpty()) {
-                            Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(surface).border(1.dp, borderCol, RoundedCornerShape(14.dp)).padding(26.dp), contentAlignment = Alignment.Center) {
-                                Text("No matching transactions yet.", color = textMuted, fontSize = 13.sp)
-                            }
-                        } else {
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(filtered, key = { it.id }) { tx ->
-                                    TxnRow(tx, surface, borderCol, textMain, textMuted) {
-                                        TransactionStore.deleteById(this@MainActivity, tx.id)
-                                        txns = TransactionStore.loadAll(this@MainActivity)
-                                    }
+                        Text("${filtered.size} results", color = textMuted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                        LazyColumn(Modifier.fillMaxSize().background(surface)) {
+                            if (filtered.isEmpty()) item { Text("No matching transactions.", color = textMuted, modifier = Modifier.padding(24.dp)) }
+                            items(filtered, key = { it.id }) { tx ->
+                                Column(Modifier.padding(horizontal = 14.dp)) {
+                                    TxnRow(tx, textMain, textMuted) { deleteTx = tx }
+                                    HorizontalDivider(color = borderCol)
                                 }
                             }
                         }
                     }
 
-                    "Auto" -> {
-                        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ActionCard("📩", "SMS Auto-Reader", if (hasSmsPerm()) "Active — reading bank/card/EMI SMS" else "Permission needed for auto SMS capture", if (hasSmsPerm()) "GRANTED" else "ALLOW", Color(0xFF10B981), surface, borderCol, textMain, textMuted) {
-                                permLauncher.launch(arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS))
-                            }
-                            ActionCard("🔔", "PhonePe / GPay Notifications", "Auto-captures PhonePe, GPay, Paytm, Groww, Zerodha, Bajaj alerts", "OPEN", Color(0xFF3B82F6), surface, borderCol, textMain, textMuted, onOpenNotifAccess)
-                            ActionCard("⚡", "Scan Past 30 Days SMS", "Import existing bank, card, UPI, EMI & investment alerts", "SCAN", Color(0xFF06B6D4), surface, borderCol, textMain, textMuted) {
-                                val added = onScanInbox()
-                                txns = TransactionStore.loadAll(this@MainActivity)
-                                Toast.makeText(this@MainActivity, "Added $added new entries!", Toast.LENGTH_SHORT).show()
-                            }
-                            ActionCard("📋", "Paste Single SMS Manually", "Test any Bank, Card, EMI or Mutual Fund SMS immediately", "PASTE", Color(0xFF8B5CF6), surface, borderCol, textMain, textMuted) { showPasteDialog = true }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedButton(onClick = onShareJson, modifier = Modifier.weight(1f)) { Text("Export JSON", fontSize = 12.sp) }
-                                OutlinedButton(onClick = onShareCsv, modifier = Modifier.weight(1f)) { Text("Export CSV", fontSize = 12.sp) }
-                            }
-                            ActionCard("🚀", "App Update (v$appVer)", "Checks GitHub Releases and installs new APK inside the app", "CHECK", Color(0xFFF59E0B), surface, borderCol, textMain, textMuted) {
-                                thread {
-                                    val res = AppUpdater.checkForUpdate(this@MainActivity)
-                                    runOnUiThread {
-                                        res.onSuccess { info ->
-                                            updateInfo = if (info.isNewer) info else null
-                                            Toast.makeText(this@MainActivity, if (info.isNewer) "Update v${info.versionName} ready at top!" else "You're on latest v$appVer", Toast.LENGTH_SHORT).show()
-                                        }.onFailure { Toast.makeText(this@MainActivity, "Check failed: ${it.message}", Toast.LENGTH_SHORT).show() }
-                                    }
-                                }
-                            }
+                    "Auto" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ActionCard(SMS, "SMS auto reader", if (smsGranted) "On: reading bank, card and EMI SMS" else "Permission needed to capture SMS", if (smsGranted) "Allowed" else "Allow", surface, borderCol, textMain, textMuted) {
+                            permLauncher.launch(arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS))
                         }
+                        ActionCard(BELL, "Payment app alerts", "Captures PhonePe, GPay, Paytm, Groww and bank alerts", "Open", surface, borderCol, textMain, textMuted, onOpenNotifAccess)
+                        ActionCard(SCAN, "Scan past 30 days", "Import bank, card, UPI, EMI and investment SMS", "Scan", surface, borderCol, textMain, textMuted) { scanSms() }
+                        ActionCard(PASTE, "Paste one SMS", "Add an entry from any bank or card message", "Paste", surface, borderCol, textMain, textMuted) { showPasteDialog = true }
+                        ActionCard(SHARE, "Export CSV", "Share your ledger as a spreadsheet file", "CSV", surface, borderCol, textMain, textMuted, onShareCsv)
+                        ActionCard(SHARE, "Export JSON", "Backup, or import into the web app", "JSON", surface, borderCol, textMain, textMuted, onShareJson)
+                        ActionCard(DOWNLOAD, "App update (v$appVer)", "Checks GitHub and installs the new version", "Check", surface, borderCol, textMain, textMuted) { checkUpdate() }
                     }
 
                     "Cloud" -> {
@@ -490,20 +471,21 @@ class MainActivity : ComponentActivity() {
                         var keyInput by remember { mutableStateOf(sbCfg.publishableKey) }
                         var emailInput by remember { mutableStateOf(sbCfg.email) }
                         var passInput by remember { mutableStateOf("") }
-                        Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).clip(RoundedCornerShape(16.dp)).background(surface).border(1.dp, borderCol, RoundedCornerShape(16.dp)).padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text("☁ Supabase Cloud Sync", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = textMain)
-                            Text(if (sbCfg.isSignedIn) "Connected as ${sbCfg.email}" else "Sign in once — every auto-captured SMS/UPI syncs live with the Web App!", fontSize = 12.sp, color = if (sbCfg.isSignedIn) Color(0xFF10B981) else textMuted)
-                            OutlinedTextField(urlInput, { urlInput = it }, label = { Text("Project URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(keyInput, { keyInput = it }, label = { Text("Publishable Key (sb_publishable_...)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            if (!sbCfg.isSignedIn) {
-                                OutlinedTextField(emailInput, { emailInput = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(passInput, { passInput = it }, label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                Button(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    onClick = {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+                            Card(surface, borderCol) {
+                                Text("Cloud sync", color = textMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text(if (sbCfg.isSignedIn) "Signed in as ${sbCfg.email}" else "Sign in once to sync new entries with the web app", color = textMuted, fontSize = 13.sp)
+                                Spacer(Modifier.height(8.dp))
+                                if (!sbCfg.isSignedIn) {
+                                    val pill = RoundedCornerShape(50)
+                                    OutlinedTextField(urlInput, { urlInput = it }, label = { Text("Project URL") }, singleLine = true, shape = pill, modifier = Modifier.fillMaxWidth())
+                                    OutlinedTextField(keyInput, { keyInput = it }, label = { Text("Publishable key") }, singleLine = true, shape = pill, modifier = Modifier.fillMaxWidth())
+                                    OutlinedTextField(emailInput, { emailInput = it }, label = { Text("Email") }, singleLine = true, shape = pill, modifier = Modifier.fillMaxWidth(),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                                    OutlinedTextField(passInput, { passInput = it }, label = { Text("Password") }, singleLine = true, shape = pill, modifier = Modifier.fillMaxWidth(),
+                                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                                    Spacer(Modifier.height(12.dp))
+                                    YellowButton("Sign in", CLOUD, Modifier.fillMaxWidth()) {
                                         try {
                                             SupabaseSync.saveConfig(this@MainActivity, urlInput, keyInput)
                                             thread {
@@ -514,31 +496,23 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             }
                                         } catch (e: Exception) {
-                                            Toast.makeText(this@MainActivity, e.message ?: "Invalid config", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(this@MainActivity, e.message ?: "Invalid settings", Toast.LENGTH_SHORT).show()
                                         }
                                     }
-                                ) { Text("Sign In & Enable Auto-Sync") }
-                            } else {
-                                Button(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                                    onClick = {
+                                } else {
+                                    YellowButton("Sync now", REFRESH, Modifier.fillMaxWidth()) {
                                         thread {
                                             val res = SupabaseSync.pushTransactions(this@MainActivity)
                                             runOnUiThread {
-                                                Toast.makeText(this@MainActivity, res.fold({ "Synced $it entries to Supabase!" }, { "Sync error: ${it.message}" }), Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(this@MainActivity, res.fold({ "Synced $it entries" }, { "Sync error: ${it.message}" }), Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     }
-                                ) { Text("🔄 Sync Now to Cloud") }
-                                OutlinedButton(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    onClick = {
+                                    OutlinedButton(onClick = {
                                         SupabaseSync.signOut(this@MainActivity)
                                         sbCfg = SupabaseSync.loadConfig(this@MainActivity)
-                                        Toast.makeText(this@MainActivity, "Signed out", Toast.LENGTH_SHORT).show()
-                                    }
-                                ) { Text("Sign Out") }
+                                    }, modifier = Modifier.fillMaxWidth()) { Text("Sign out", color = textMain) }
+                                }
                             }
                         }
                     }
@@ -546,14 +520,30 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        deleteTx?.let { tx ->
+            AlertDialog(
+                onDismissRequest = { deleteTx = null },
+                title = { Text("Delete this entry?") },
+                text = { Text("${tx.merchant}  ${inr(tx.amount)}  on ${tx.date}") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        TransactionStore.deleteById(this, tx.id)
+                        txns = TransactionStore.loadAll(this)
+                        deleteTx = null
+                    }) { Text("Delete") }
+                },
+                dismissButton = { TextButton(onClick = { deleteTx = null }) { Text("Cancel") } }
+            )
+        }
+
         if (showPasteDialog) {
             var smsText by remember { mutableStateOf("") }
             AlertDialog(
                 onDismissRequest = { showPasteDialog = false },
-                title = { Text("Paste SMS to Auto-Record") },
+                title = { Text("Paste an SMS") },
                 text = { OutlinedTextField(smsText, { smsText = it }, label = { Text("Bank / UPI / Card / EMI / MF SMS") }, modifier = Modifier.fillMaxWidth().height(120.dp)) },
                 confirmButton = {
-                    Button(onClick = {
+                    Button(shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD814), contentColor = Color(0xFF0F1111)), onClick = {
                         val parsed = TransactionParser.parse(smsText, source = "sms")
                         if (parsed != null) {
                             TransactionStore.addIfUnique(this@MainActivity, parsed)
@@ -563,7 +553,7 @@ class MainActivity : ComponentActivity() {
                         } else {
                             Toast.makeText(this@MainActivity, "No valid transaction found", Toast.LENGTH_SHORT).show()
                         }
-                    }) { Text("Auto-Record") }
+                    }) { Text("Save entry") }
                 },
                 dismissButton = { TextButton(onClick = { showPasteDialog = false }) { Text("Cancel") } }
             )
@@ -571,70 +561,79 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun IconChip(text: String, bg: Color, borderCol: Color, textColor: Color, onClick: () -> Unit) {
-        Box(
-            modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(bg).border(1.dp, borderCol, RoundedCornerShape(10.dp)).clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) { Text(text, fontSize = 15.sp, color = textColor) }
+    private fun Card(bg: Color, line: Color, content: @Composable ColumnScope.() -> Unit) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(bg).border(1.dp, line, RoundedCornerShape(10.dp)).padding(14.dp), content = content)
     }
 
     @Composable
-    private fun KpiTile(label: String, value: String, ico: String, accent: Color, bg: Color, borderCol: Color, muted: Color, modifier: Modifier) {
-        Column(
-            modifier = modifier.clip(RoundedCornerShape(15.dp)).background(bg).border(1.dp, borderCol, RoundedCornerShape(15.dp)).padding(13.dp)
+    private fun Bar(value: Float, color: Color, track: Color) {
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(track)) {
+            Box(Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(color))
+        }
+    }
+
+    @Composable
+    private fun YellowButton(text: String, ic: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+        Button(
+            onClick = onClick, enabled = enabled, modifier = modifier, shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD814), contentColor = Color(0xFF0F1111))
         ) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = muted)
-                Box(modifier = Modifier.size(24.dp).clip(CircleShape).background(accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                    Text(ico, fontSize = 12.sp, color = accent)
+            Icon(icon(ic), null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(text, fontSize = 14.sp)
+        }
+    }
+
+    @Composable
+    private fun Shortcut(ic: String, label: String, color: Color, onClick: () -> Unit) {
+        Column(Modifier.width(76.dp).clickable(onClick = onClick).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon(ic), null, tint = color, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.height(5.dp))
+            Text(label, color = color, fontSize = 11.sp, maxLines = 1)
+        }
+    }
+
+    @Composable
+    private fun KpiTile(label: String, value: String, ic: String, accent: Color, bg: Color, line: Color, textMain: Color, modifier: Modifier) {
+        Column(modifier.clip(RoundedCornerShape(10.dp)).background(bg).border(1.dp, line, RoundedCornerShape(10.dp)).padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, color = textMain, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Icon(icon(ic), null, tint = accent, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(value, color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+
+    @Composable
+    private fun ActionCard(ic: String, title: String, sub: String, btnText: String, bg: Color, line: Color, textMain: Color, textMuted: Color, onClick: () -> Unit) {
+        Card(bg, line) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(icon(ic), null, tint = textMain, modifier = Modifier.size(28.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, color = textMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(sub, color = textMuted, fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = onClick, shape = RoundedCornerShape(50), contentPadding = PaddingValues(horizontal = 14.dp)) {
+                    Text(btnText, color = textMain, fontSize = 12.sp)
                 }
             }
-            Spacer(Modifier.height(6.dp))
-            Text(value, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 
     @Composable
-    private fun ActionCard(ico: String, title: String, sub: String, btnText: String, accent: Color, bg: Color, borderCol: Color, textMain: Color, textMuted: Color, onClick: () -> Unit) {
-        Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(bg).border(1.dp, borderCol, RoundedCornerShape(14.dp)).padding(13.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                Text(ico, fontSize = 17.sp)
+    private fun TxnRow(tx: TxnRecord, textMain: Color, textMuted: Color, onDelete: () -> Unit) {
+        val amtColor = when (tx.type) { "income" -> Color(0xFF007600); "cc_payment" -> Teal; else -> Color(0xFFB12704) }
+        val sign = when (tx.type) { "income" -> "+"; "cc_payment" -> ""; else -> "-" }
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon(categoryIcon(tx.category, tx.type)), null, tint = modeBadgeColor(tx.mode), modifier = Modifier.size(26.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tx.merchant, color = textMain, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${tx.date}  |  ${tx.mode}", color = textMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tx.category, color = textMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = textMain)
-                Text(sub, fontSize = 11.sp, color = textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            OutlinedButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                Text(btnText, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = accent)
-            }
-        }
-    }
-
-    @Composable
-    private fun TxnRow(tx: TxnRecord, bg: Color, borderCol: Color, textMain: Color, textMuted: Color, onDelete: () -> Unit) {
-        val amtColor = when (tx.type) { "income" -> Color(0xFF10B981); "cc_payment" -> Color(0xFF06B6D4); else -> Color(0xFFEF4444) }
-        val sign = when (tx.type) { "income" -> "+"; "cc_payment" -> "⇄"; else -> "-" }
-        val modeCol = modeBadgeColor(tx.mode)
-        Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(bg).border(1.dp, borderCol, RoundedCornerShape(14.dp)).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(modeCol.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                Text(categoryEmoji(tx.category, tx.type), fontSize = 17.sp)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(tx.merchant, fontWeight = FontWeight.Bold, color = textMain, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${tx.date} • ${tx.mode} • ${tx.category}", color = textMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("$sign${inr(tx.amount)}", color = amtColor, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
-                Text("✕", color = textMuted, fontSize = 11.sp, modifier = Modifier.clickable(onClick = onDelete).padding(horizontal = 4.dp, vertical = 2.dp))
-            }
+            Text("$sign${inr(tx.amount)}", color = amtColor, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Icon(icon(TRASH), "Delete", tint = textMuted, modifier = Modifier.size(34.dp).clickable(onClick = onDelete).padding(8.dp))
         }
     }
 }

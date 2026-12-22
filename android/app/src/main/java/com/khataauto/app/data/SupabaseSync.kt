@@ -50,6 +50,7 @@ object SupabaseSync {
     fun signOut(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(K_TOKEN)
+            .remove("sb_refresh_token")
             .remove(K_USER_ID)
             .remove(K_EMAIL)
             .apply()
@@ -72,6 +73,7 @@ object SupabaseSync {
 
         p.edit()
             .putString(K_TOKEN, token)
+            .putString("sb_refresh_token", json.optString("refresh_token"))
             .putString(K_USER_ID, userId)
             .putString(K_EMAIL, userEmail)
             .apply()
@@ -83,7 +85,15 @@ object SupabaseSync {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val baseUrl = p.getString(K_URL, "").orEmpty().trimEnd('/')
         val apiKey = p.getString(K_KEY, "").orEmpty()
-        val token = p.getString(K_TOKEN, "").orEmpty()
+        var token = p.getString(K_TOKEN, "").orEmpty()
+        // Access tokens expire in about an hour, so renew before pushing
+        val refresh = p.getString("sb_refresh_token", "").orEmpty()
+        if (refresh.isNotBlank()) runCatching {
+            val j = JSONObject(request("POST", "$baseUrl/auth/v1/token?grant_type=refresh_token", apiKey, null,
+                JSONObject().put("refresh_token", refresh).toString()))
+            token = j.getString("access_token")
+            p.edit().putString(K_TOKEN, token).putString("sb_refresh_token", j.optString("refresh_token", refresh)).apply()
+        }
         val userId = p.getString(K_USER_ID, "").orEmpty()
         require(baseUrl.isNotBlank() && apiKey.isNotBlank() && token.isNotBlank() && userId.isNotBlank()) {
             "Sign in to Supabase first"

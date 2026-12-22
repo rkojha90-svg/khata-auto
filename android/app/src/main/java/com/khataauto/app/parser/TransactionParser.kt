@@ -102,6 +102,8 @@ object TransactionParser {
 
         val hasHardIgnore = Regex("\\b(failed|declined|unsuccessful|otp is|one time password)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)
         if (hasHardIgnore) return null
+        // Future debits and collect requests are not money movement yet
+        if (Regex("\\b(will be (auto[\\- ]?)?(debited|credited|deducted)|to be debited|has requested|collect request)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)) return null
 
         val hasStrongTxn = Regex("\\b(debited|credited|spent|withdrawn|payment received)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)
         if (!hasStrongTxn && nonTxnPatterns.any { it.containsMatchIn(text) }) return null
@@ -122,7 +124,8 @@ object TransactionParser {
 
         val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestampMs))
         val timeStr = SimpleDateFormat("HH:mm", Locale.US).format(Date(timestampMs))
-        val isoCreated = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date(timestampMs))
+        val isoCreated = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(Date(timestampMs))
 
         val amtPaise = (amount * 100.0).roundToLong()
         val sig = if (ref.isNotEmpty()) {

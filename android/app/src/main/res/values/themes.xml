@@ -1,3 +1,7 @@
 <resources>
-    <style name="Theme.KhataAuto" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.KhataAuto" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#131921</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
 </resources>

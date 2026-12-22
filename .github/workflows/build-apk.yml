@@ -3,7 +3,7 @@ name: Build KhataAuto Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, amazon-look ]
     paths:
       - 'android/**'
 
@@ -64,6 +64,7 @@ jobs:
           path: KhataAuto-latest.apk
 
       - name: Publish GitHub Release (Powers In-App Updater)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}

@@ -25,7 +25,7 @@ object TransactionStore {
     @Synchronized
     fun addIfUnique(context: Context, record: TxnRecord): Boolean {
         val existing = loadAll(context).toMutableList()
-        if (existing.any { it.signature == record.signature }) return false
+        if (existing.any { it.signature == record.signature || sameAlert(it, record) }) return false
         existing.add(0, record)
         saveAll(context, existing)
         return true
@@ -37,7 +37,7 @@ object TransactionStore {
         val sigs = existing.map { it.signature }.toMutableSet()
         var added = 0
         for (r in records) {
-            if (sigs.add(r.signature)) {
+            if (existing.none { sameAlert(it, r) } && sigs.add(r.signature)) {
                 existing.add(r)
                 added++
             }
@@ -45,6 +45,14 @@ object TransactionStore {
         existing.sortByDescending { "${it.date} ${it.time}" }
         saveAll(context, existing)
         return added
+    }
+
+    /** One payment often arrives twice: as a bank SMS and as an app notification. */
+    private fun sameAlert(a: TxnRecord, b: TxnRecord): Boolean {
+        fun minutes(t: String) = t.split(":").let { (it[0].toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+        return (a.source == "notification") != (b.source == "notification") &&
+            a.amount == b.amount && a.type == b.type && a.date == b.date &&
+            (a.ref.isEmpty() || b.ref.isEmpty()) && kotlin.math.abs(minutes(a.time) - minutes(b.time)) <= 3
     }
 
     fun exportJson(context: Context): String {
