@@ -1350,3 +1350,5 @@ body:not(.light) #updateCard a { color: #5eead4; }
   .topbar-left { gap: 6px !important; }
   .topbar-title { font-size: 15px !important; }
 }
+.tappable { cursor: pointer; }
+.tappable:active { transform: scale(.97); }

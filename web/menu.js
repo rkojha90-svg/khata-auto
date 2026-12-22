@@ -62,6 +62,23 @@
     theme.classList.toggle('on', dark); theme.setAttribute('aria-checked', dark);
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+  // Summary boxes open the page behind the number.
+  const openType = (type) => {
+    go('transactions');
+    const f = $('filterType'); f.value = type; f.dispatchEvent(new Event('change'));
+  };
+  [['.kpi-card.income', () => openType('income')], ['.kpi-card.expense', () => openType('expense')],
+    ['.kpi-card.balance', () => go('reports')], ['.kpi-card.cards', () => go('cards')]].forEach(([sel, run]) => {
+    const c = document.querySelector(`#view-dashboard ${sel}`);
+    if (!c) return;
+    c.classList.add('tappable'); c.setAttribute('role', 'button'); c.tabIndex = 0; c.onclick = run;
+  });
+  [['loans', '#loansGrid'], ['wealth', '#invList']].forEach(([v, target]) => {
+    document.querySelectorAll(`#view-${v} .kpi-card`).forEach((c) => {
+      c.classList.add('tappable'); c.onclick = () => $(target.slice(1)).scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
   const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const base = window.khataExtras;
