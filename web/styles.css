@@ -1272,3 +1272,17 @@ body.light { --bg: #f5f8fa; --bg-card: #fff; --bg-soft: #fff; --bg-elevated: #ee
 .book-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 .book-form small.due { color: var(--expense); font-weight: 700; }
 @media (max-width: 780px) { .bnav-btn[data-view=book] { display: none; } }
+
+/* Capsule switches */
+#btnTopTheme { display: none !important; }
+.topbar { flex-wrap: wrap !important; height: auto !important; row-gap: 8px; }
+.switch-row { display: flex; flex: 0 0 100%; justify-content: flex-end; gap: 10px; }
+.capsule { position: relative; display: grid; grid-template-columns: 30px 30px; height: 30px; padding: 2px; box-sizing: content-box; border: 1px solid rgba(13,148,136,.35); border-radius: 999px; background: rgba(13,148,136,.08); cursor: pointer; color: inherit; }
+.capsule i { position: absolute; top: 2px; left: 2px; width: 30px; height: 30px; border-radius: 50%; background: #0d9488; transition: transform .2s; }
+.capsule.on i { transform: translateX(30px); }
+.capsule span { position: relative; display: grid; place-items: center; }
+.capsule svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.capsule em { font-style: normal; font-size: 13px; font-weight: 600; }
+.capsule:not(.on) span:nth-of-type(1), .capsule.on span:nth-of-type(2) { color: #fff; }
+body:not(.light) .month-select { background-color: #161b26 !important; color: #e5e7eb !important; border-color: rgba(255,255,255,.14) !important; }
+body:not(.light) #updateCard a { color: #5eead4; }
