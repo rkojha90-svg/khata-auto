@@ -117,10 +117,69 @@
     }
   }
 
+  // Advanced calculators, each opens on tapping its title.
+  const sip = (a, y, r, step) => { let bal = 0, put = 0, m = a; for (let i = 0; i < y * 12; i++) { if (i && i % 12 === 0) m *= 1 + step / 100; bal = (bal + m) * (1 + r / 1200); put += m; } return { bal, put }; };
+  const need = (future, months, r) => (r ? future * (r / 1200) / (((1 + r / 1200) ** months - 1) * (1 + r / 1200)) : future / months);
+  const payoff = (p, r, emi) => { let n = 0, interest = 0; while (p > 0.5 && n < 600) { const i = p * r / 1200; interest += i; p -= emi - i; n++; } return { n, interest }; };
+  const bar = (put, total) => `<div class="gd-bar"><i style="width:${Math.min(100, put / total * 100)}%"></i></div>`;
+  const CALCS = [
+    { t: L('SIP with yearly step-up', 'एसआईपी (सालाना बढ़त के साथ)'),
+      f: [[L('Monthly SIP ₹', 'मासिक एसआईपी ₹'), 5000], [L('Years', 'साल'), 10], [L('Assumed return %', 'अनुमानित रिटर्न %'), 12], [L('Yearly increase %', 'सालाना बढ़ोतरी %'), 10]],
+      run: ([a, y, r, s]) => { if (!(a && y && y <= 50)) return ''; const x = sip(a, y, r, s); return row(L('Invested', 'निवेश'), inr(x.put)) + row(L('Gain', 'फ़ायदा'), inr(x.bal - x.put)) + row(L('Value', 'कुल मूल्य'), inr(x.bal)) + bar(x.put, x.bal); } },
+    { t: L('Goal planner', 'लक्ष्य योजना'),
+      f: [[L('Cost today ₹', 'आज की लागत ₹'), ''], [L('Years', 'साल'), 5], [L('Inflation %', 'महँगाई %'), 6], [L('Assumed return %', 'अनुमानित रिटर्न %'), 12]],
+      run: ([c, y, i, r]) => { if (!(c && y)) return ''; const future = c * (1 + i / 100) ** y; return row(L('Cost then', 'तब की लागत'), inr(future)) + row(L('Save every month', 'हर महीने बचाएँ'), inr(need(future, y * 12, r))); } },
+    { t: L('Retirement plan', 'रिटायरमेंट योजना'),
+      f: [[L('Monthly expense today ₹', 'आज का मासिक खर्च ₹'), ''], [L('Years to retire', 'रिटायर होने में साल'), 25], [L('Retired years', 'रिटायरमेंट के साल'), 25], [L('Inflation %', 'महँगाई %'), 6], [L('Return before %', 'पहले रिटर्न %'), 12], [L('Return after %', 'बाद में रिटर्न %'), 7]],
+      run: ([e, y, n, i, r, after]) => { if (!(e && y && n && n <= 60)) return ''; const yearly = e * 12 * (1 + i / 100) ** y; let fund = 0; for (let k = 0; k < n; k++) fund += yearly * ((1 + i / 100) / (1 + after / 100)) ** k; return row(L('Fund needed', 'ज़रूरी रकम'), inr(fund)) + row(L('Save every month', 'हर महीने बचाएँ'), inr(need(fund, y * 12, r))); } },
+    { t: L('Loan prepayment saving', 'लोन पूर्व-भुगतान बचत'),
+      f: [[L('Loan left ₹', 'बाकी लोन ₹'), ''], [L('Interest %', 'ब्याज %'), 9], [L('Months left', 'बाकी महीने'), 120], [L('Extra per month ₹', 'हर महीने अतिरिक्त ₹'), 2000]],
+      run: ([p, r, m, x]) => { if (!(p && r && m)) return ''; const emi = p * (r / 1200) / (1 - (1 + r / 1200) ** -m), a = payoff(p, r, emi), b = payoff(p, r, emi + x); return row('EMI', inr(emi)) + row(L('Interest saved', 'ब्याज की बचत'), inr(a.interest - b.interest)) + row(L('Months saved', 'महीने कम'), a.n - b.n); } },
+    { t: L('FD and RD maturity', 'एफ़डी और आरडी परिपक्वता'),
+      f: [[L('FD amount ₹', 'एफ़डी रकम ₹'), ''], [L('RD per month ₹', 'आरडी हर महीने ₹'), ''], [L('Interest %', 'ब्याज %'), 7], [L('Years', 'साल'), 5]],
+      run: ([fd, rd, r, y]) => { if (!(y && y <= 50) || !(fd || rd)) return ''; const q = 1 + r / 400; let m = 0; for (let k = 1; k <= y * 12; k++) m += rd * q ** (k / 3); return (fd ? row(L('FD value', 'एफ़डी मूल्य'), inr(fd * q ** (4 * y))) : '') + (rd ? row(L('RD value', 'आरडी मूल्य'), inr(m)) : ''); } },
+    { t: L('Life cover needed', 'कितना जीवन बीमा चाहिए'),
+      f: [[L('Yearly income ₹', 'सालाना आय ₹'), ''], [L('Years of support', 'कितने साल सहारा'), 15], [L('Loans left ₹', 'बाकी लोन ₹'), ''], [L('Savings ₹', 'बचत ₹'), '']],
+      run: ([inc, y, loan, save]) => (inc ? row(L('Cover to consider', 'अनुमानित बीमा'), inr(Math.max(0, inc * y + loan - save))) : '') },
+  ];
+  CALCS.forEach((c, n) => {
+    const box = document.createElement('details');
+    box.className = 'kpi-card gd-calc';
+    box.innerHTML = `<summary>${c.t}</summary><div class="gd-row">${c.f.map(([label], i) => field(`gdc${n}_${i}`, label)).join('')}</div><div class="gd-out"></div>`;
+    const inputs = [...box.querySelectorAll('input')];
+    inputs.forEach((el, i) => { el.value = c.f[i][1]; });
+    const go = () => { box.querySelector('.gd-out').innerHTML = c.run(inputs.map((el) => Math.max(0, Number(el.value) || 0))); };
+    box.addEventListener('input', go); go();
+    view.lastElementChild.before(box);
+  });
+
+  // Typed offers are remembered so that Home can show the winner.
+  const saved = [...view.querySelectorAll('input[id^="gdAmt"], input[id^="gdMonths"], input[id^="gdRate"], input[id^="gdFee"], input[id^="gdSpend"], input[id^="gdBack"], input[id^="gdYear"]')];
+  try { const v = JSON.parse(localStorage.getItem('khata_offers') || '{}'); saved.forEach((el) => { el.value = v[el.id] ?? ''; }); } catch (e) {}
+  view.addEventListener('input', () => { try { localStorage.setItem('khata_offers', JSON.stringify(Object.fromEntries(saved.map((el) => [el.id, el.value])))); } catch (e) {} });
+  calcLoan(); calcCard();
+
+  const icon = (d) => `<svg viewBox="0 0 24 24" class="ux-ico"><path d="${d}"/></svg>`;
+  function homeOffers(state) {
+    let card = $('offerCard');
+    if (!card) {
+      card = document.createElement('div'); card.id = 'offerCard'; card.className = 'kpi-card';
+      (document.querySelector('.quick-row') || document.querySelector('#view-dashboard .kpi-grid')).after(card);
+    }
+    const best = [['gdLoan', L('Best loan offer', 'सबसे अच्छा लोन ऑफ़र')], ['gdCard', L('Best card offer', 'सबसे अच्छा कार्ड ऑफ़र')]]
+      .map(([id, label]) => { const r = $(id).querySelector('.smart-row'); return r ? row(label, `${r.querySelector('span').textContent.replace('✓ ', '')} · ${r.querySelector('strong').textContent}`) : ''; }).join('');
+    const tip = $('gdTips').querySelector('.gd-tip');
+    card.innerHTML = `<h3 class="card-title">${icon('M3 12V4h8l10 10-7 7zM7.5 8h.1')} ${L('Offers for you', 'आपके लिए ऑफ़र')}</h3>${best}${tip ? tip.outerHTML : ''}
+      <div class="gd-links">${LINKS.slice(0, 3).map(([t, u]) => `<a class="btn btn-sm" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}
+      <button class="btn btn-primary btn-sm" type="button">${L('Compare offers', 'ऑफ़र तुलना करें')}</button></div>`;
+    card.querySelector('button').onclick = () => document.querySelector('.bnav-btn[data-view=guide]').click();
+  }
+
   const base = window.khataExtras;
   window.khataExtras = (state) => {
     base(state);
     tips(state);
+    homeOffers(state);
     if (view.classList.contains('active')) { $('topbarTitle').textContent = L('Money guide', 'मनी गाइड'); news(); }
   };
   window.khataRender && window.khataRender();

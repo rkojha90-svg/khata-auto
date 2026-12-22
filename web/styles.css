@@ -1358,3 +1358,12 @@ body:not(.light) #updateCard a { color: #5eead4; }
 .gd-tip { font-size: 13px; margin: 0; }
 #view-guide a { color: #0d9488; text-decoration: none; }
 #view-guide label.helper-note { display: flex; flex-direction: column; gap: 4px; margin: 0; } #view-guide label .input { width: 100%; box-sizing: border-box; } #view-guide .gd-row label { justify-content: flex-end; min-width: 0; }
+.gd-calc { margin-bottom: 8px; }
+.gd-calc summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.gd-calc[open] summary { margin-bottom: 8px; }
+.gd-bar { height: 8px; border-radius: 999px; background: #99f6e4; overflow: hidden; margin-top: 6px; }
+.gd-bar i { display: block; height: 100%; background: #0d9488; }
+#offerCard { margin-bottom: 10px; }
+#offerCard .gd-tip { margin: 6px 0; }
+.gd-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.gd-links a { text-decoration: none; }
