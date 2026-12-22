@@ -39,7 +39,7 @@
   window.khataExtras = (state) => {
     base(state);
     let card = $('calCard');
-    if (!card) { card = el('div', 'kpi-card cal'); card.id = 'calCard'; $('smartCard').after(card); }
+    if (!card) { card = el('div', 'kpi-card cal'); card.id = 'calCard'; $('view-dashboard').append(card); }
     const now = new Date(), y = now.getFullYear(), m = now.getMonth();
     const key = `${y}-${String(m + 1).padStart(2, '0')}`;
     const month = state.transactions.filter((t) => String(t.date).startsWith(key));
@@ -62,6 +62,7 @@
       };
       grid.append(b);
     }
+    card.querySelector('.card-title').onclick = () => card.classList.toggle('open');
     card.querySelector('.cal-head button').onclick = () => {
       const sum = (type) => month.filter((t) => t.type === type).reduce((a, t) => a + Number(t.amount || 0), 0);
       const text = `KhataAuto summary, ${name}\nIncome: ${inr(sum('income'))}\nExpense: ${inr(sum('expense'))}\nEntries: ${month.length}`;

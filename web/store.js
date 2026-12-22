@@ -100,10 +100,10 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
   function createDefaultState() {
     return {
       version: 1,
-      lang: 'hi', // 'hi' (Hinglish) | 'en' (English)
+      lang: 'en', // 'hi' (Hinglish) | 'en' (English)
       theme: 'light',
       currency: 'INR',
-      openingBalance: 47450,
+      openingBalance: 0,
       monthlyBudget: 45000,
       categoryBudgets: {
         'Food & Dining': 6000,
@@ -117,7 +117,7 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
       customRules: [], // [{ keyword, category }]
       privacyBlur: false,
       autoCloudSync: false,
-      cards: createDefaultCards(),
+      cards: [],
       loans: [],
       transactions: []
     };

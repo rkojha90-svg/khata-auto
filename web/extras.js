@@ -9,7 +9,7 @@
     let box = $('smartCard');
     if (!box) {
       box = document.createElement('div'); box.id = 'smartCard'; box.className = 'kpi-card smart';
-      $('dueBannerSlot').after(box);
+      $('view-dashboard').querySelector('.quick-row').after(box);
     }
     const now = new Date(), day = now.getDate(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -96,5 +96,5 @@
     b.className = 'quick'; b.innerHTML = `<span>${ico}</span>${label}`; b.onclick = run;
     row.append(b);
   });
-  $('dueBannerSlot').before(row);
+  $('dueBannerSlot').parentNode.querySelector('.kpi-grid').after(row);
 })();

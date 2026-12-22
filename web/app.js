@@ -9,6 +9,18 @@
   const { t } = window.KhataI18n;
 
   let state = Store.loadState();
+  {
+    const samples = { cc_hdfc_7712: 12500, cc_icici_9024: 3200 };
+    const fake = (c) => samples[c.id] === c.openingDue && !state.transactions.some((t) => !t.demo && t.accountLast4 === c.last4);
+    if (state.openingBalance === 47450 && !state.transactions.some((t) => !t.demo)) {
+      state.openingBalance = 0;
+      Store.saveState(state);
+    }
+    if ((state.cards || []).some(fake)) {
+      state.cards = state.cards.filter((c) => !fake(c));
+      Store.saveState(state);
+    }
+  }
   let currentView = 'dashboard';
   let currentMonth = 'all';
   let parsedPreview = [];

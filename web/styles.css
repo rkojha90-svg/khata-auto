@@ -1254,3 +1254,18 @@ body.light { --bg: #f5f8fa; --bg-card: #fff; --bg-soft: #fff; --bg-elevated: #ee
   .sheet-item { display: flex; gap: 14px; align-items: center; border: 0; background: none; padding: 13px 4px; font-size: 15px; cursor: pointer; text-align: left; }
   .sheet-item span { font-size: 21px; color: var(--primary); }
 }
+.kpi-card::after { display: none; }
+.cal:not(.open) .cal-grid, .cal:not(.open) .cal-day { display: none; }
+.cal .card-title { cursor: pointer; flex: 1; }
+.cal .card-title::after { content: '\25BE'; margin-left: 8px; color: var(--text-muted); }
+.cal-grid button { aspect-ratio: auto; height: 34px; width: 34px; justify-self: center; }
+@media (max-width: 780px) {
+  .topbar, body.light .topbar { flex-direction: row; align-items: center; gap: 4px; padding: 10px 12px; flex-wrap: nowrap; }
+  .topbar-left { flex: 1; min-width: 0; gap: 8px; }
+  .topbar-title { font-size: 18px; }
+  .topbar-left .month-select { max-width: 112px; padding-left: 8px; padding-right: 4px; font-size: 12px; }
+  .topbar .topbar-actions { width: auto; gap: 0; }
+  .topbar .topbar-actions .btn:not(.btn-primary) { padding: 6px; }
+  .topbar .topbar-actions .btn-primary { font-size: 0; width: 34px; height: 34px; padding: 0; justify-content: center; }
+  .topbar .topbar-actions .btn-primary::after { content: '+'; font-size: 22px; }
+}
