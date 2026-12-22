@@ -983,10 +983,11 @@
       chip = document.createElement('button');
       chip.id = 'clearDemo'; chip.className = 'btn btn-sm';
       chip.textContent = 'Remove sample data';
-      chip.onclick = () => window.removeSample();
       $('dueBannerSlot').before(chip);
     }
-    chip.style.display = ['transactions', 'cards', 'loans', 'investments', 'goals', 'records'].some((k) => (state[k] || []).some((x) => x.demo)) ? '' : 'none';
+    const has = ['transactions', 'cards', 'loans', 'investments', 'goals', 'records'].some((k) => (state[k] || []).some((x) => x.demo));
+    chip.textContent = has ? 'Remove sample data' : 'Load sample data';
+    chip.onclick = () => (has ? window.removeSample() : window.loadSample());
   }
 
   function renderAll() {
