@@ -65,7 +65,7 @@
     if (!show) return;
     up.innerHTML = u.state === 'downloading'
       ? `<strong>Downloading update ${u.pct}%</strong><div class="up-bar"><i style="width:${u.pct}%"></i></div>`
-      : `<strong>Version ${esc(u.version)} is available</strong><button class="btn btn-primary" id="upNow">⬇ ${u.state === 'ready' ? 'Install' : 'Update now'}</button>`;
+      : `<strong>Version ${esc(u.version)} is available</strong><button class="btn btn-primary" id="upNow">⬇ ${u.state === 'ready' ? 'Install' : 'Update now'}</button><a href="https://github.com/rkojha90-svg/khata-auto/releases/latest/download/KhataAuto-latest.apk">Not installing? Download in browser (no need to uninstall)</a>`;
     if ($('upNow')) $('upNow').onclick = () => N.installUpdate();
   };
 

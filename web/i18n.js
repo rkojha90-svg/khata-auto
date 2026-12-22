@@ -20,12 +20,12 @@
       totalExpense: 'Total Expense',
       bankBalance: 'Bank Balance',
       cardDue: 'Credit Card Due',
-      netSavings: 'Net Bachat',
+      netSavings: 'Net savings',
       ccSpendLabel: 'Card Spend',
       ccPaidLabel: 'Card Bill Paid',
       monthlyFlow: 'Monthly Income vs Expense',
       byMode: 'Payment Mode Breakdown',
-      byCategory: 'Category-wise Kharcha',
+      byCategory: 'Spending by category',
       recentTxns: 'Recent Transactions',
       viewAll: 'Sab Dekho',
       noTxnsTitle: 'Abhi koi transaction nahi hai',
@@ -42,7 +42,7 @@
       ignoredNote: 'OTPs, offers aur failed transactions automatically skip ho jaate hain.',
       dupBadge: 'Duplicate Skip',
       budgetStatus: 'Monthly Budget Status',
-      spentOf: 'kharch hua out of'
+      spentOf: 'spent out of'
     },
     en: {
       appTag: 'Auto Income & Expense Tracker',

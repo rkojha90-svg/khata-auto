@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private var lastCheck = 0L
     private var update = org.json.JSONObject()
     private var apkUrl = ""
+    private var waitingPermission = false
     private var unlocked = false
     private var asking = false
     private var leftAt = 0L
@@ -90,6 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         guard()
+        if (waitingPermission && android.os.Build.VERSION.SDK_INT >= 26 && packageManager.canRequestPackageInstalls()) { waitingPermission = false; install() }
         refresh()
         // Look for a new version on open and whenever the app is returned to after 6 hours
         if (System.currentTimeMillis() - lastCheck > 6 * 60 * 60 * 1000L) {
@@ -218,14 +220,20 @@ class MainActivity : ComponentActivity() {
     private fun install() {
         if (apkUrl.isEmpty() || update.optString("state") == "downloading") return
         val ready = File(externalCacheDir ?: cacheDir, "updates/KhataAuto-latest.apk")
-        if (update.optString("state") == "ready" && ready.exists()) { AppUpdater.installApk(this, ready); return }
+        if (update.optString("state") == "ready" && ready.exists()) {
+            if (!AppUpdater.installApk(this, ready)) waitingPermission = true
+            return
+        }
         publish("downloading") { put("pct", 0) }
         thread {
             val dl = AppUpdater.downloadApk(this, apkUrl) { p -> runOnUiThread { publish("downloading") { put("pct", p) } } }
             runOnUiThread {
                 dl.onSuccess {
                     publish("ready")
-                    if (!AppUpdater.installApk(this, it)) toast("Allow 'Install unknown apps', then tap Install")
+                    if (!AppUpdater.installApk(this, it)) {
+                        waitingPermission = true
+                        toast("Turn on 'Allow from this source', then come back")
+                    }
                 }.onFailure {
                     publish("available")
                     toast("Download failed: ${it.message}")

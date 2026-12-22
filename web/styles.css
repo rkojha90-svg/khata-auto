@@ -1196,3 +1196,18 @@ textarea { border-radius: 14px; }
 .pdf-view { position: fixed; inset: 0; z-index: 60; overflow: auto; background: var(--bg); padding: 48px 12px 24px; }
 .pdf-close { position: fixed; top: 6px; right: 8px; }
 @media print { .pdf-view, .update-card, .pdf-icons { display: none !important; } }
+
+/* Phone layout: tidy header with icon actions, all nine tabs in one even row */
+@media (max-width: 780px) {
+  .topbar, body.light .topbar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; }
+  .topbar-left { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .topbar-actions { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; width: 100%; margin: 0; }
+  .topbar .topbar-actions .btn:not(.btn-primary) { background: none; border: 0; color: #fff; font-size: 0; padding: 8px 12px; position: relative; box-shadow: none; }
+  .topbar .topbar-actions .btn:not(.btn-primary) .ux-ico { width: 23px; height: 23px; }
+  .topbar .topbar-actions .btn:not(.btn-primary) span { font-size: 0; }
+  .topbar .topbar-actions .btn:not(.btn-primary) span.bell-count { font-size: 10px; position: absolute; top: 0; right: 2px; }
+  .topbar .topbar-actions .btn-primary { white-space: nowrap; padding: 8px 16px; }
+  .bottom-nav { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); overflow: hidden; padding-left: 0; padding-right: 0; gap: 0; }
+  .bnav-btn { min-width: 0; padding-left: 0; padding-right: 0; font-size: 9px; gap: 3px; justify-content: flex-start; white-space: nowrap; }
+  .bnav-btn span { height: 22px; display: flex; align-items: center; justify-content: center; }
+}
