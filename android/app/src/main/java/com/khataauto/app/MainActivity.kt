@@ -29,6 +29,7 @@ import kotlin.concurrent.thread
 /** Shows the web app (bundled in assets) and feeds it the SMS and alerts captured natively. */
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
+    private var lastCheck = 0L
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -73,12 +74,16 @@ class MainActivity : ComponentActivity() {
             }
         })
         web.loadUrl("https://$HOST/assets/index.html")
-        checkUpdate(quiet = true)
     }
 
     override fun onResume() {
         super.onResume()
         refresh()
+        // Look for a new version on open and whenever the app is returned to after 6 hours
+        if (System.currentTimeMillis() - lastCheck > 6 * 60 * 60 * 1000L) {
+            lastCheck = System.currentTimeMillis()
+            checkUpdate(quiet = true)
+        }
     }
 
     private fun refresh() = web.evaluateJavascript("window.nativeSync && window.nativeSync()", null)

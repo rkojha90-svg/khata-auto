@@ -11,8 +11,8 @@ android {
         applicationId = "com.khataauto.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.9.0"
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 0)
+        versionName = System.getenv("APP_VERSION") ?: "1.9.0"
     }
 
     buildTypes {
