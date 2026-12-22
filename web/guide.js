@@ -153,6 +153,41 @@
     view.lastElementChild.before(box);
   });
 
+  // Pill tabs: one section at a time. Icons sit beside every heading.
+  const ico = (d) => `<svg viewBox="0 0 24 24" class="gd-ico"><path d="${d}"/></svg>`;
+  const I = { you: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-5 15-5 16 0', tax: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', offer: 'M3 12V4h8l10 10-7 7zM7.5 8h.1', calc: 'M5 3h14v18H5zM8 7h8M8 12h.1M12 12h.1M16 12h.1M8 16h.1M12 16h.1M16 16h.1', news: 'M4 4h13v16H4zM17 8h3v10a2 2 0 0 1-3 2M7 8h7M7 12h7M7 16h4' };
+  const TABS = [['you', L('For you', 'आपके लिए')], ['tax', L('Tax', 'टैक्स')], ['offer', L('Offers', 'ऑफ़र')], ['calc', L('Calculators', 'कैलकुलेटर')], ['news', L('News', 'समाचार')]];
+  [...view.children].forEach((c) => {
+    const tab = c.querySelector('#gdTips') ? 'you' : c.querySelector('#gdTax') ? 'tax' : c.querySelector('#gdNews') ? 'news' : c.classList.contains('gd-calc') ? 'calc' : 'offer';
+    c.dataset.tab = tab;
+    const h = c.querySelector('h3, summary');
+    h.insertAdjacentHTML('afterbegin', ico(I[tab]));
+  });
+  const tabs = document.createElement('div'); tabs.className = 'gd-tabs';
+  const show = (key) => {
+    [...view.children].forEach((c) => { if (c !== tabs) c.hidden = c.dataset.tab !== key; });
+    [...tabs.children].forEach((b) => b.classList.toggle('on', b.dataset.key === key));
+  };
+  TABS.forEach(([key, label]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.key = key; b.innerHTML = ico(I[key]) + label;
+    b.onclick = () => show(key); tabs.append(b);
+  });
+  view.prepend(tabs); show('you');
+  window.guideTab = show;
+
+  // Home: this month at a glance, with a savings ring.
+  function hero(state) {
+    let card = $('heroCard');
+    if (!card) { card = document.createElement('div'); card.id = 'heroCard'; document.querySelector('#view-dashboard .kpi-grid').before(card); }
+    const month = new Date().toISOString().slice(0, 7);
+    const sum = (type) => state.transactions.filter((x) => x.type === type && String(x.date).startsWith(month)).reduce((a, x) => a + Number(x.amount || 0), 0);
+    const inc = sum('income'), exp = sum('expense'), left = inc - exp;
+    const pct = inc ? Math.max(0, Math.min(100, Math.round(left / inc * 100))) : 0;
+    card.innerHTML = `<div><small>${L('Saved this month', 'इस महीने की बचत')}</small><b>${left < 0 ? '-' : ''}${inr(Math.abs(left))}</b>
+      <span>${ico('M12 19V5M6 11l6-6 6 6')}${inr(inc)}</span><span>${ico('M12 5v14M6 13l6 6 6-6')}${inr(exp)}</span></div>
+      <div class="ring" style="--p:${pct}"><em>${pct}%</em></div>`;
+  }
+
   // Typed offers are remembered so that Home can show the winner.
   const saved = [...view.querySelectorAll('input[id^="gdAmt"], input[id^="gdMonths"], input[id^="gdRate"], input[id^="gdFee"], input[id^="gdSpend"], input[id^="gdBack"], input[id^="gdYear"]')];
   try { const v = JSON.parse(localStorage.getItem('khata_offers') || '{}'); saved.forEach((el) => { el.value = v[el.id] ?? ''; }); } catch (e) {}
@@ -172,13 +207,14 @@
     card.innerHTML = `<h3 class="card-title">${icon('M3 12V4h8l10 10-7 7zM7.5 8h.1')} ${L('Offers for you', 'आपके लिए ऑफ़र')}</h3>${best}${tip ? tip.outerHTML : ''}
       <div class="gd-links">${LINKS.slice(0, 3).map(([t, u]) => `<a class="btn btn-sm" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}
       <button class="btn btn-primary btn-sm" type="button">${L('Compare offers', 'ऑफ़र तुलना करें')}</button></div>`;
-    card.querySelector('button').onclick = () => document.querySelector('.bnav-btn[data-view=guide]').click();
+    card.querySelector('button').onclick = () => document.querySelector('.bnav-btn[data-view=guide]').click(); window.guideTab('offer');
   }
 
   const base = window.khataExtras;
   window.khataExtras = (state) => {
     base(state);
     tips(state);
+    hero(state);
     homeOffers(state);
     if (view.classList.contains('active')) { $('topbarTitle').textContent = L('Money guide', 'मनी गाइड'); news(); }
   };
