@@ -1394,3 +1394,5 @@ body:not(.light) .gd-tabs button { background: #161b26; color: #e5e7eb; }
 #view-guide .gd-tip, #offerCard .gd-tip { padding: 9px 11px; border-radius: 12px; background: rgba(13,148,136,.07); margin: 6px 0; }
 #gdNews .smart-row { padding: 9px 0; line-height: 1.45; }
 #offerCard { background: linear-gradient(150deg, rgba(254,243,199,.55), rgba(204,251,241,.35)) !important; }
+#tapCard { margin-bottom: 10px; }
+#tapCard .helper-note { margin: 8px 0 0; }

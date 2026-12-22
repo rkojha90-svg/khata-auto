@@ -188,6 +188,34 @@
       <div class="ring" style="--p:${pct}"><em>${pct}%</em></div>`;
   }
 
+  // One-tap entry for everyday spends, and a count of days without spending.
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  function oneTap(state) {
+    let card = $('tapCard');
+    if (!card) { card = document.createElement('div'); card.id = 'tapCard'; card.className = 'kpi-card'; (document.querySelector('.quick-row') || $('heroCard')).after(card); }
+    const day = today(), spent = new Set(state.transactions.filter((x) => x.type === 'expense' && String(x.date).startsWith(day.slice(0, 7))).map((x) => Number(String(x.date).slice(8, 10))));
+    let free = 0;
+    for (let d = 1; d <= Number(day.slice(8)); d++) if (!spent.has(d)) free++;
+    const seen = {};
+    state.transactions.filter((x) => x.type === 'expense' && !x.demo && Number(x.amount) <= 2000).forEach((x) => {
+      const k = `${x.merchant}|${x.amount}`; (seen[k] || (seen[k] = { n: 0, x })).n++;
+    });
+    let list = Object.values(seen).filter((s) => s.n > 1).sort((a, b) => b.n - a.n).slice(0, 4).map((s) => s.x);
+    [[L('Tea', 'चाय'), 20, 'Food & Dining'], [L('Auto fare', 'ऑटो किराया'), 50, 'Travel & Commute'], [L('Milk', 'दूध'), 60, 'Groceries'], [L('Petrol', 'पेट्रोल'), 200, 'Fuel & Auto']]
+      .forEach(([merchant, amount, category]) => { if (list.length < 4 && !list.some((x) => x.merchant === merchant)) list.push({ merchant, amount, category, mode: 'Cash' }); });
+    card.innerHTML = `<h3 class="card-title">${ico('M13 2L4 14h7l-1 8 9-12h-7z')}${L('One-tap entry', 'एक टैप में एंट्री')}</h3><div class="gd-links"></div>
+      <p class="helper-note">${ico('M4 5h16v16H4zM4 10h16M8 15l3 3 5-5')}${L(`No-spend days this month: ${free}`, `इस महीने बिना खर्च वाले दिन: ${free}`)}</p>`;
+    list.forEach((x) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm'; b.textContent = `${x.merchant} · ${inr(x.amount)}`;
+      b.onclick = () => {
+        if (!confirm(L(`Add ${inr(x.amount)} for ${x.merchant} today?`, `आज ${x.merchant} के ${inr(x.amount)} जोड़ें?`))) return;
+        state.transactions.unshift({ id: 'tap_' + Date.now(), date: day, type: 'expense', amount: Number(x.amount), mode: x.mode || 'Cash', merchant: x.merchant, category: x.category, source: 'manual', createdAt: new Date().toISOString() });
+        window.KhataStore.saveState(state); window.khataRender();
+      };
+      card.querySelector('.gd-links').append(b);
+    });
+  }
+
   // Typed offers are remembered so that Home can show the winner.
   const saved = [...view.querySelectorAll('input[id^="gdAmt"], input[id^="gdMonths"], input[id^="gdRate"], input[id^="gdFee"], input[id^="gdSpend"], input[id^="gdBack"], input[id^="gdYear"]')];
   try { const v = JSON.parse(localStorage.getItem('khata_offers') || '{}'); saved.forEach((el) => { el.value = v[el.id] ?? ''; }); } catch (e) {}
@@ -215,6 +243,7 @@
     base(state);
     tips(state);
     hero(state);
+    oneTap(state);
     homeOffers(state);
     if (view.classList.contains('active')) { $('topbarTitle').textContent = L('Money guide', 'मनी गाइड'); news(); }
   };
