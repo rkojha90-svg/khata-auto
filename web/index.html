@@ -166,7 +166,7 @@
           <div class="card" style="margin-bottom:16px;">
             <h3 class="card-title" style="font-size:18px;margin-bottom:4px;" data-i18n="importTitle">Smart Auto-Record Hub</h3>
             <p class="helper-note" style="margin:0 0 16px;" data-i18n="importSub">
-              SMS paste karo, Notification text daalo, ya Bank/Credit Card CSV Statement upload karo — sab auto-detect ho jayega.
+              Paste SMS or notification text, or upload a bank or credit card CSV statement. Entries are detected automatically.
             </p>
 
             <div class="tabs">
@@ -177,7 +177,7 @@
 
             <!-- SMS TAB -->
             <div class="tab-panel active" id="tab-sms">
-              <textarea class="input" id="smsInput" placeholder="Yahan 1 ya multiple Bank / PhonePe / Google Pay / Paytm / Credit Card / Debit Card SMS paste karo...&#10;&#10;Example:&#10;Sent Rs.485.00 from HDFC Bank A/c XX4821 to Swiggy via PhonePe UPI (@ybl) on 03-12-2026."></textarea>
+              <textarea class="input" id="smsInput" placeholder="Paste one or more bank, PhonePe, Google Pay, Paytm or card SMS here...&#10;&#10;Example:&#10;Sent Rs.485.00 from HDFC Bank A/c XX4821 to Swiggy via PhonePe UPI (@ybl) on 03-12-2026."></textarea>
               <div class="row-flex" style="margin-top:12px;">
                 <button class="btn btn-primary" id="btnParseSms">⚡ <span data-i18n="parseBtn">Auto-Parse &amp; Preview</span></button>
                 <button class="btn" id="btnFillSampleSms">📋 <span data-i18n="sampleBtn">Sample Indian SMS Daalo</span></button>
@@ -202,7 +202,7 @@
               </div>
               <label class="dropzone" for="csvFileInput" id="csvDropzone">
                 <div style="font-size:32px;margin-bottom:6px;">📄</div>
-                <strong>Click karke CSV statement choose karo</strong>
+                <strong>Choose a CSV statement</strong>
                 <div class="helper-note">Supports HDFC, ICICI, SBI, Axis, Kotak &amp; Credit Card CSV exports (Date, Description, Debit, Credit / Amount)</div>
                 <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
               </label>
@@ -210,7 +210,7 @@
 
             <!-- JSON SYNC TAB -->
             <div class="tab-panel" id="tab-json">
-              <p class="helper-note" style="margin-top:0;">Android KhataAuto app se exported <code>khataauto-export.json</code> paste ya upload karo — duplicates automatically skip honge.</p>
+              <p class="helper-note" style="margin-top:0;">Paste or upload the <code>khataauto-export.json</code> from the Android app. Duplicates are skipped.</p>
               <div class="row-flex" style="margin-bottom:10px;">
                 <label class="btn" for="jsonFileInput">📂 Choose JSON File</label>
                 <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
@@ -288,7 +288,7 @@
             <div class="card-header" style="margin-bottom:4px;">
               <div>
                 <h3 class="card-title" style="font-size:18px;">Credit Cards Tracker</h3>
-                <p class="helper-note" style="margin:2px 0 0;">Credit Card spends automatically add hote hain, aur CC Bill Payment record karne par double-count nahi hota — sirf card due aur bank balance update hota hai!</p>
+                <p class="helper-note" style="margin:2px 0 0;">Card spends are added automatically. Recording a card bill payment only updates the card due and bank balance.</p>
               </div>
               <button class="btn btn-primary btn-sm" id="btnAddCard">+ Add Card</button>
             </div>
@@ -325,7 +325,7 @@
             <div class="card-header" style="margin-bottom:4px;">
               <div>
                 <h3 class="card-title" style="font-size:18px;">Loans &amp; EMI Tracker</h3>
-                <p class="helper-note" style="margin:2px 0 0;">Home, Car, Personal, Gold, Bike, Bajaj Finserv / No-Cost EMI — sab track karo aur 1-click <strong>Pay EMI</strong> se auto-update karo!</p>
+                <p class="helper-note" style="margin:2px 0 0;">Track Home, Car, Personal, Gold, Bike and No-Cost EMI loans, and update them with one tap on <strong>Pay EMI</strong>.</p>
               </div>
               <div class="row-flex">
                 <button class="btn btn-sm" id="btnLoadDemoLoans">✨ Demo Loans</button>
@@ -382,7 +382,7 @@
               <div class="card-header">
                 <div>
                   <h3 class="card-title" style="font-size:17px;">All-in-One Wealth Marketplace Tracker</h3>
-                  <p class="helper-note" style="margin:2px 0 0;">Mutual Funds (SIP), Stocks / Securities, Gold, Silver, FD/PPF/NPS — sab ek jagah track karo! <em>(Note: Live market API connect nahi hai — current price/value aap khud update kar sakte ho.)</em></p>
+                  <p class="helper-note" style="margin:2px 0 0;">Track mutual funds, stocks, gold, silver, FD, PPF and NPS in one place. <em>Live market prices are not connected, so update values yourself.</em></p>
                 </div>
                 <div class="row-flex">
                   <button class="btn btn-sm" id="btnDemoInvestments">✨ Demo Portfolio</button>
@@ -429,7 +429,7 @@
             <div class="card-header">
               <div>
                 <h3 class="card-title">🗓 All-Period Financial Statements (Indian FY Apr–Mar)</h3>
-                <p class="helper-note" style="margin:2px 0 0;">Daily, Weekly, Monthly, Quarterly, Half-Yearly, aur Annual / FY report ek click mein!</p>
+                <p class="helper-note" style="margin:2px 0 0;">Daily, weekly, monthly, quarterly, half-yearly and annual reports in one tap.</p>
               </div>
               <button class="btn btn-sm" id="btnExportPeriodCsv">⬇ Export Report CSV</button>
             </div>
@@ -448,7 +448,7 @@
             <div class="card-header">
               <div>
                 <h3 class="card-title">🎯 Savings Goals Tracker</h3>
-                <p class="helper-note" style="margin:2px 0 0;">Emergency Fund, Trip, Phone, Home Downpayment — progress track karo!</p>
+                <p class="helper-note" style="margin:2px 0 0;">Track your emergency fund, trips, phone or down payment goals.</p>
               </div>
               <div class="row-flex">
                 <button class="btn btn-sm" id="btnDemoGoals">✨ Demo Goals</button>
@@ -490,14 +490,14 @@
           <div class="card" style="margin-bottom:16px;">
             <h3 class="card-title" style="font-size:18px;margin-bottom:6px;">🤖 Real Auto-Record on Android (SMS + PhonePe + GPay Notifications)</h3>
             <p class="helper-note" style="margin-top:0;">
-              Browser security ki wajah se koi bhi website phone ke SMS ya PhonePe/Google Pay notifications directly nahi padh sakti. Isliye humne isi project ke <code>android/</code> folder mein <strong>complete native Kotlin + Jetpack Compose Android App</strong> bana diya hai!
+              A website cannot read phone SMS or payment notifications, so the <strong>Android app</strong> captures them.
             </p>
             <div class="step-list" style="margin-top:14px;">
               <div class="step-card">
                 <div class="step-num">1</div>
                 <div>
                   <strong>SMS Auto-Reader (<code>SmsReceiver.kt</code>)</strong>
-                  <div class="helper-note">Background mein HDFC, ICICI, SBI, Axis, Kotak, Credit Card, Debit Card aur UPI SMS aate hi automatic parse karke save karta hai (OTPs ignore!).</div>
+                  <div class="helper-note">Bank, card and UPI SMS are recorded automatically. OTPs are ignored.</div>
                 </div>
               </div>
               <div class="step-card">
@@ -512,8 +512,8 @@
                 <div>
                   <strong>APK kaise banayein? (2 Options)</strong>
                   <div class="helper-note">
-                    • <strong>Option A (Android Studio):</strong> <code>android/</code> folder ko Android Studio mein open karo aur <em>Build → Build APK</em> dabao.<br/>
-                    • <strong>Option B (No PC install — GitHub Actions):</strong> Is project ko GitHub par push karo, included <code>.github/workflows/build-apk.yml</code> automatically <code>app-debug.apk</code> build kar dega!
+                    • <strong>Option A (Android Studio):</strong> Open the <code>android/</code> folder in Android Studio and choose <em>Build APK</em>.<br/>
+                    • <strong>Option B (No PC install — GitHub Actions):</strong> Push the project to GitHub and the included workflow builds the APK.
                   </div>
                 </div>
               </div>
@@ -521,7 +521,7 @@
                 <div class="step-num">4</div>
                 <div>
                   <strong>Web App ke saath Sync</strong>
-                  <div class="helper-note">Android app ke <em>Export JSON</em> button se file share karke yahan <strong>Auto Import → Android Sync JSON</strong> tab mein daalo — sare transactions duplicates ke bina merge ho jayenge!</div>
+                  <div class="helper-note">Share the file from the app with <em>Export JSON</em>, then add it under <strong>Auto Import → Android Sync JSON</strong>.</div>
                 </div>
               </div>
             </div>
@@ -550,7 +550,7 @@
             </div>
             <div class="card">
               <h3 class="card-title" style="margin-bottom:14px;">Backup &amp; Data Control</h3>
-              <p class="helper-note" style="margin-top:0;">Saara data 100% private aur offline tumhare browser/device par (<code>localStorage</code>) saved hai.</p>
+              <p class="helper-note" style="margin-top:0;">All data stays private on this device (<code>localStorage</code>).</p>
               <div class="row-flex" style="margin-bottom:12px;">
                 <button class="btn" id="btnBackupJson">⬇ Download JSON Backup</button>
                 <label class="btn" for="restoreJsonInput">⬆ Restore Backup</label>
@@ -564,7 +564,7 @@
             <div class="card-header">
               <div>
                 <h3 class="card-title" style="font-size:16px;">🧠 Smart Auto-Categorize Rules</h3>
-                <p class="helper-note" style="margin:2px 0 0;">Apne custom merchants ka rule banao — jaise keyword <code>ramesh</code> → hamesha <code>Rent &amp; Housing</code>.</p>
+                <p class="helper-note" style="margin:2px 0 0;">Make rules for your own merchants, for example keyword <code>ramesh</code> → <code>Rent &amp; Housing</code>.</p>
               </div>
               <button class="btn btn-sm" id="btnApplyRulesAll">Apply to Existing</button>
             </div>
@@ -581,7 +581,7 @@
             <div class="card-header">
               <div>
                 <h3 class="card-title" style="font-size:16px;">☁️ Supabase Cloud Sync &amp; Login</h3>
-                <p class="helper-note" style="margin:2px 0 0;">Apne kisi bhi Supabase project mein <code>supabase/schema.sql</code> run karo, phir URL + Publishable Key daal kar multi-device sync &amp; login chalu karo.</p>
+                <p class="helper-note" style="margin:2px 0 0;">Run <code>supabase/schema.sql</code> in your Supabase project, then enter the URL and publishable key to sync devices.</p>
               </div>
               <span class="badge" id="sbStatusBadge">Not Connected</span>
             </div>
@@ -599,7 +599,7 @@
             <div class="row-flex" style="margin-bottom:16px;">
               <button class="btn btn-sm" id="btnSbSaveCfg">Save Config</button>
               <button class="btn btn-sm" id="btnSbClearCfg">Disconnect</button>
-              <span class="helper-note" style="margin:0;">🔒 Secret / service_role key kabhi browser mein mat daalo.</span>
+              <span class="helper-note" style="margin:0;">🔒 Never enter a secret or service_role key here.</span>
             </div>
 
             <!-- Logged-out auth form -->
@@ -959,6 +959,7 @@
   <script defer src="./supabase-sync.js"></script>
   <script defer src="./charts.js"></script>
   <script defer src="./app.js"></script>
+  <script src="./extras.js"></script>
   <script src="./ux.js"></script>
 </body>
 </html>

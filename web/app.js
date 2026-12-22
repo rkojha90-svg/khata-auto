@@ -467,8 +467,8 @@
     if (!loans.length) {
       grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;">
         <div class="empty-ico">🏦</div>
-        <h3>Abhi koi Loan / EMI add nahi hai</h3>
-        <p>Apna Home, Car, Personal, Gold ya Bajaj Finserv No-Cost EMI add karo — ya <strong>Demo Loans</strong> click karke dekho!</p>
+        <h3>No loans or EMI added yet</h3>
+        <p>Add a loan or EMI, or tap <strong>Demo Loans</strong> to try it.</p>
         <div class="row-flex" style="justify-content:center;">
           <button class="btn" id="emptyDemoLoansBtn">✨ Demo Loans</button>
           <button class="btn btn-primary" id="emptyAddLoanBtn">+ Add Loan / EMI</button>
@@ -806,7 +806,7 @@
     const gGrid = $('goalsGrid');
     if (gGrid) {
       if (!goalsList.length) {
-        gGrid.innerHTML = `<div class="helper-note" style="grid-column:1/-1;text-align:center;padding:18px;">Abhi koi Savings Goal nahi hai — <strong>Demo Goals</strong> ya <strong>+ Add Goal</strong> click karo!</div>`;
+        gGrid.innerHTML = `<div class="helper-note" style="grid-column:1/-1;text-align:center;padding:18px;">No savings goals yet. Tap <strong>+ Add Goal</strong> or <strong>Demo Goals</strong>.</div>`;
       } else {
         gGrid.innerHTML = goalsList.map((g) => {
           const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
@@ -929,19 +929,19 @@
     const extra = Math.max(0, Number($('prepExtraInput').value) || 0);
     const out = $('prepResult');
     if (!id) {
-      out.textContent = 'Pehle koi Loan / EMI add karo (ya Demo Loans dabao).';
+      out.textContent = 'Add a loan or EMI first (or tap Demo Loans).';
       return;
     }
     const ln = Store.computeLoanStats(state).find((l) => l.id === id);
     if (!ln) return;
     const res = Store.computePrepaymentSavings(ln.remainingPrincipal, ln.interestRate, ln.emi, extra);
     if (!res) {
-      out.textContent = 'Extra amount EMI se interest cover nahi kar pa raha.';
+      out.textContent = 'This amount does not cover the interest.';
       return;
     }
     out.innerHTML = `Extra <strong>${fmtINR(extra)}/month</strong> pay karne par <strong>${esc(ln.name)}</strong>:
-      <strong style="color:var(--income);"> ${res.monthsSaved} months jaldi</strong> khatam hoga (${res.baseMonths} → ${res.newMonths} months)
-      aur approx <strong style="color:var(--income);">${fmtINR(res.interestSaved)} interest</strong> bachega! 🎉`;
+      <strong style="color:var(--income);"> ${res.monthsSaved} months earlier</strong> (${res.baseMonths} → ${res.newMonths} months)
+      and you save about <strong style="color:var(--income);">${fmtINR(res.interestSaved)} interest</strong>.`;
   }
 
   function renderAll() {
@@ -951,6 +951,7 @@
     if ($('navCntLoans')) $('navCntLoans').textContent = (state.loans || []).length;
     if ($('navCntInv')) $('navCntInv').textContent = (state.investments || []).length;
     renderDashboard();
+    if (window.khataExtras) window.khataExtras(state);
     renderTransactions();
     renderCards();
     renderLoans();
@@ -975,7 +976,7 @@
 
     const list = $('previewList');
     if (parsedPreview.length === 0) {
-      list.innerHTML = `<div class="chart-empty">Koi valid transaction nahi mila. Sample Indian SMS daal kar test karo!</div>`;
+      list.innerHTML = `<div class="chart-empty">No valid transaction found. Try a sample bank SMS.</div>`;
     } else {
       list.innerHTML = parsedPreview.map((tx, idx) => {
         const sign = tx.type === 'income' ? '+' : tx.type === 'cc_payment' ? '⇄ ' : '-';
@@ -1125,7 +1126,7 @@
     $('btnClearSms').onclick = () => { $('smsInput').value = ''; $('previewCard').style.display = 'none'; };
     $('btnParseSms').onclick = () => {
       const txt = $('smsInput').value.trim();
-      if (!txt) return showToast('Pehle SMS text paste karo!', true);
+      if (!txt) return showToast('Paste SMS text first', true);
       const res = parseBulkMessages(txt, 'sms');
       showPreview(res.transactions, res.skipped);
     };
@@ -1645,7 +1646,7 @@
         const res = await SB.signUp($('sbEmail').value.trim(), $('sbPassword').value);
         $('sbPassword').value = '';
         if (res.needsEmailConfirm) {
-          renderSupabaseStatus('Account created! Apna email check karke confirmation link verify karo, phir Sign In karo.');
+          renderSupabaseStatus('Account created. Open the confirmation link in your email, then sign in.');
           showToast('Verification email sent!');
         } else {
           renderSupabaseStatus('Account created & signed in!');

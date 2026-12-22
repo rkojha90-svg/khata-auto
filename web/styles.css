@@ -1185,3 +1185,14 @@ textarea { border-radius: 14px; }
   .topbar { flex-wrap: wrap; gap: 8px; }
   .topbar-actions { flex-wrap: wrap; }
 }
+.smart, .update-card { margin-bottom: 14px; }
+.smart-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.smart-row strong { text-align: right; }
+.update-card { display: flex; flex-direction: column; gap: 10px; background: var(--bg-card); border: 1px solid #ff9900; border-radius: 10px; padding: 14px; }
+.up-bar { height: 8px; border-radius: 99px; background: var(--bg-elevated); overflow: hidden; }
+.up-bar i { display: block; height: 100%; background: #ff9900; }
+.pdf-icons { display: inline-flex; gap: 6px; }
+.icon-plain { border: 0; background: none; padding: 8px; font-size: 22px; cursor: pointer; }
+.pdf-view { position: fixed; inset: 0; z-index: 60; overflow: auto; background: var(--bg); padding: 48px 12px 24px; }
+.pdf-close { position: fixed; top: 6px; right: 8px; }
+@media print { .pdf-view, .update-card, .pdf-icons { display: none !important; } }

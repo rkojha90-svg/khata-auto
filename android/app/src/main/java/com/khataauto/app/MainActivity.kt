@@ -2,7 +2,7 @@ package com.khataauto.app
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.AlertDialog
+import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.Settings
+import android.view.View
 import android.webkit.*
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -30,6 +31,16 @@ import kotlin.concurrent.thread
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var lastCheck = 0L
+    private var update = org.json.JSONObject()
+    private var apkUrl = ""
+    private var unlocked = false
+    private var asking = false
+    private var leftAt = 0L
+    private val lockPrefs get() = getSharedPreferences("khataauto_lock", MODE_PRIVATE)
+    private val confirmLock = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        asking = false
+        if (it.resultCode == RESULT_OK) { unlocked = true; web.visibility = View.VISIBLE } else finish()
+    }
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -78,12 +89,36 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        guard()
         refresh()
         // Look for a new version on open and whenever the app is returned to after 6 hours
         if (System.currentTimeMillis() - lastCheck > 6 * 60 * 60 * 1000L) {
             lastCheck = System.currentTimeMillis()
             checkUpdate(quiet = true)
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!asking) leftAt = System.currentTimeMillis()
+    }
+
+    /** Asks for the phone PIN or fingerprint when app lock is on, after a minute away. */
+    @Suppress("DEPRECATION")
+    private fun guard() {
+        if (asking) return
+        if (unlocked && System.currentTimeMillis() - leftAt > 60_000L && leftAt > 0) unlocked = false
+        val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+        if (!lockPrefs.getBoolean("on", false) || unlocked || !km.isDeviceSecure) { web.visibility = View.VISIBLE; return }
+        web.visibility = View.INVISIBLE
+        asking = true
+        confirmLock.launch(km.createConfirmDeviceCredentialIntent("KhataAuto is locked", null))
+    }
+
+    private fun publish(state: String, extra: org.json.JSONObject.() -> Unit = {}) {
+        update = org.json.JSONObject().put("state", state).put("current", AppUpdater.currentVersionName(this))
+            .put("version", update.optString("version")).apply(extra)
+        web.evaluateJavascript("window.onUpdate && window.onUpdate($update)", null)
     }
 
     private fun refresh() = web.evaluateJavascript("window.nativeSync && window.nativeSync()", null)
@@ -106,6 +141,25 @@ class MainActivity : ComponentActivity() {
             val done = prefs.getStringSet("done", emptySet()).orEmpty().toMutableSet()
             for (i in 0 until a.length()) done.add(a.getString(i))
             prefs.edit().putStringSet("done", done).apply()
+        }
+
+        @JavascriptInterface fun updateState(): String =
+            if (update.length() > 0) update.toString() else org.json.JSONObject().put("state", "idle")
+                .put("current", AppUpdater.currentVersionName(this@MainActivity)).toString()
+
+        @JavascriptInterface fun installUpdate() = runOnUiThread { install() }
+
+        @JavascriptInterface fun lockOn(): Boolean = lockPrefs.getBoolean("on", false)
+
+        @JavascriptInterface fun setLock(on: Boolean) = runOnUiThread {
+            val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+            if (on && !km.isDeviceSecure) {
+                toast("Set a screen lock on your phone first")
+                web.evaluateJavascript("window.syncLock && window.syncLock()", null)
+            } else {
+                unlocked = true
+                lockPrefs.edit().putBoolean("on", on).apply()
+            }
         }
 
         @JavascriptInterface fun allowSms() = runOnUiThread { requestSms() }
@@ -148,23 +202,34 @@ class MainActivity : ComponentActivity() {
         thread {
             val res = AppUpdater.checkForUpdate(this)
             runOnUiThread {
+                if (update.optString("state") == "downloading") return@runOnUiThread
                 val info = res.getOrNull()
                 if (info != null && info.isNewer) {
-                    AlertDialog.Builder(this).setTitle("Update v${info.versionName} available")
-                        .setPositiveButton("Update") { _, _ -> install(info.apkUrl) }
-                        .setNegativeButton("Later", null).show()
-                } else if (!quiet) toast(if (info != null) "You have the latest version" else "Update check failed")
+                    apkUrl = info.apkUrl
+                    publish("available") { put("version", info.versionName) }
+                } else {
+                    publish(if (info != null) "latest" else "error")
+                    if (!quiet) toast(if (info != null) "You have the latest version" else "Update check failed")
+                }
             }
         }
     }
 
-    private fun install(url: String) {
-        toast("Downloading update...")
+    private fun install() {
+        if (apkUrl.isEmpty() || update.optString("state") == "downloading") return
+        val ready = File(externalCacheDir ?: cacheDir, "updates/KhataAuto-latest.apk")
+        if (update.optString("state") == "ready" && ready.exists()) { AppUpdater.installApk(this, ready); return }
+        publish("downloading") { put("pct", 0) }
         thread {
-            val dl = AppUpdater.downloadApk(this, url) { }
+            val dl = AppUpdater.downloadApk(this, apkUrl) { p -> runOnUiThread { publish("downloading") { put("pct", p) } } }
             runOnUiThread {
-                dl.onSuccess { if (!AppUpdater.installApk(this, it)) toast("Allow 'Install unknown apps', then try again") }
-                    .onFailure { toast("Error: ${it.message}") }
+                dl.onSuccess {
+                    publish("ready")
+                    if (!AppUpdater.installApk(this, it)) toast("Allow 'Install unknown apps', then tap Install")
+                }.onFailure {
+                    publish("available")
+                    toast("Download failed: ${it.message}")
+                }
             }
         }
     }
