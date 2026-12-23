@@ -52,6 +52,10 @@ class MainActivity : ComponentActivity() {
         toast(if (hasSmsPerm()) "SMS access allowed" else "SMS access not allowed")
     }
 
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (!it) toast("Notifications are not allowed")
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -173,6 +177,12 @@ class MainActivity : ComponentActivity() {
             "com.anydesk.anydeskandroid" to "AnyDesk", "com.teamviewer.quicksupport.market" to "TeamViewer QuickSupport",
             "com.carriez.flutter_hbb" to "RustDesk", "com.sand.airmirror" to "AirMirror",
         ).filter { runCatching { packageManager.getPackageInfo(it.first, 0) }.isSuccess }.joinToString { it.second }
+
+        @JavascriptInterface fun setReminders(json: String) = com.khataauto.app.receiver.ReminderReceiver.schedule(applicationContext, json)
+
+        @JavascriptInterface fun askNotify() = runOnUiThread {
+            if (android.os.Build.VERSION.SDK_INT >= 33) askNotifications.launch("android.permission.POST_NOTIFICATIONS")
+        }
 
         @JavascriptInterface fun exitApp() = runOnUiThread { finish() }
 
