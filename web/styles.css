@@ -1524,3 +1524,23 @@ body.light .card, body.light .kpi-card, body.light .modal-card {
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 }
 .card-title:has(svg)::before { display: none; }
+
+/* Home order: money summary, actions, what's due, entry, recent, then analysis and tools. */
+#view-dashboard.active { display: flex; flex-direction: column; }
+#view-dashboard > * { order: 20; min-width: 0; flex-shrink: 0; }
+#view-dashboard > .greet { order: 1; }
+#view-dashboard > #heroCard { order: 2; }
+#view-dashboard > .quick-row { order: 3; }
+#view-dashboard > .kpi-grid { order: 4; }
+#view-dashboard > #dueBannerSlot { order: 5; }
+#view-dashboard > #offerCard { order: 6; }
+#view-dashboard > #cashCard { order: 7; }
+#view-dashboard > #tapCard { order: 8; }
+#view-dashboard > .grid-2:has(#recentTxnList) { order: 9; }
+#view-dashboard > .grid-2 { order: 10; }
+#view-dashboard > #smartCard { order: 11; }
+#view-dashboard > .score-hero-grid { order: 12; }
+#view-dashboard > #calCard { order: 13; }
+#view-dashboard > #toolCard { order: 14; }
+#view-dashboard > #clearDemo { order: 30; align-self: center; }
+#view-dashboard > #heroCard, #view-dashboard > .quick-row, #view-dashboard > .kpi-grid { margin-bottom: 12px; }
