@@ -11,6 +11,27 @@
     return d.toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
+  // Month of the final instalment, counted from the next due date.
+  function lastEmi(l) {
+    const rest = Number(l.tenureMonths) - (Number(l.paidEmis) || 0);
+    if (rest <= 0) return L('Closed', 'पूरा हो चुका');
+    const day = Number(l.dueDay) || 1, now = new Date();
+    return new Date(now.getFullYear(), now.getMonth() + (now.getDate() > day ? 1 : 0) + rest - 1, Math.min(day, 28))
+      .toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  // The same date on each loan card, added after the list is drawn.
+  const grid = document.getElementById('loansGrid');
+  const stamp = () => {
+    const loans = window.KhataStore.loadState().loans || [];
+    grid.querySelectorAll('.cc-visual').forEach((box) => {
+      const b = box.querySelector('[data-del-loan]');
+      const l = b && loans.find((x) => String(x.id) === b.dataset.delLoan);
+      if (l && !box.querySelector('.dt-last')) box.querySelector('.cc-footer').insertAdjacentHTML('beforebegin', `<div class="dt-last">${L('Last EMI', 'आख़िरी EMI')}: ${lastEmi(l)}</div>`);
+    });
+  };
+  new MutationObserver(stamp).observe(grid, { childList: true });
+  document.addEventListener('DOMContentLoaded', stamp);
+
   function sheet(title, html) {
     const back = document.createElement('div'); back.className = 'dt-back';
     back.innerHTML = `<div class="dt-box"><div class="dt-head"><h3>${title}</h3><button type="button" aria-label="${L('Close', 'बंद करें')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${html}</div>`;
@@ -48,11 +69,15 @@
     }
     const left = paid ? (plan[paid - 1] ? plan[paid - 1].bal : 0) : p;
     const next = plan.slice(paid, paid + 24);
-    sheet(esc(l.name), row(L('Lender', 'ऋणदाता'), esc(l.lender)) + (l.accountLast4 ? row(L('Loan account', 'लोन खाता'), `•••• ${esc(l.accountLast4)}`) : '')
+    const paidInt = plan.slice(0, paid).reduce((a, x) => a + x.int, 0), paidPr = plan.slice(0, paid).reduce((a, x) => a + x.pr, 0);
+    const end = lastEmi(l);
+    const tile = (cls, label, all, done) => `<div class="dt-tile ${cls}"><small>${label}</small><b>${inr(all)}</b><em>${L('Paid', 'चुकाया')} ${inr(done)}</em><em>${L('Left', 'बाकी')} ${inr(Math.max(0, all - done))}</em></div>`;
+    const top = `<div class="dt-end"><span>${L('Last EMI date', 'आख़िरी EMI तारीख')}</span><strong>${end}</strong></div>
+      <div class="dt-tiles">${tile('t1', L('Principal', 'मूलधन'), p, paidPr)}${tile('t2', L('Interest', 'ब्याज'), total, paidInt)}${tile('t3', L('Total payment', 'कुल भुगतान'), p + total, paidPr + paidInt)}</div>`;
+    sheet(esc(l.name), top + row(L('Lender', 'ऋणदाता'), esc(l.lender)) + (l.accountLast4 ? row(L('Loan account', 'लोन खाता'), `•••• ${esc(l.accountLast4)}`) : '')
       + row(L('Loan amount', 'लोन राशि'), inr(p)) + row(L('Interest rate', 'ब्याज दर'), `${esc(l.interestRate)}%`)
       + row(L('Monthly EMI', 'मासिक EMI'), inr(emi)) + row(L('EMIs paid', 'चुकाई गई EMI'), `${paid} / ${n}`)
-      + row(L('Balance left (estimate)', 'बाकी राशि (अनुमान)'), inr(left)) + row(L('Total interest', 'कुल ब्याज'), inr(total))
-      + row(L('Total you pay', 'कुल भुगतान'), inr(p + total)) + (next.length ? row(L('Next due date', 'अगली देय तारीख'), nextDue(Number(l.dueDay) || 1)) : '')
+      + row(L('Balance left (estimate)', 'बाकी राशि (अनुमान)'), inr(left)) + (next.length ? row(L('Next due date', 'अगली देय तारीख'), nextDue(Number(l.dueDay) || 1)) : '')
       + (next.length ? `<h4>${L('Coming EMIs', 'आने वाली EMI')}</h4><table class="dt-table"><tr><th>#</th><th>${L('Principal', 'मूलधन')}</th><th>${L('Interest', 'ब्याज')}</th><th>${L('Balance', 'बाकी')}</th></tr>${next.map((x) => `<tr><td>${x.i}</td><td>${inr(x.pr)}</td><td>${inr(x.int)}</td><td>${inr(x.bal)}</td></tr>`).join('')}</table>` : ''));
   }
 
