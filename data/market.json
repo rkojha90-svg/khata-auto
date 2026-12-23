@@ -1,0 +1,72 @@
+{
+ "date": "2026-12-23",
+ "home": {
+  "src": "https://dailyfinancial.in/home-loan-rates-december-2026-why-from-7-40-is-already-out-of-date-and-what-24-banks-and-hfcs-charge-after-the-repo-hike/",
+  "list": [
+   [
+    "Central Bank of India",
+    7.75
+   ],
+   [
+    "Bank of Maharashtra",
+    7.75
+   ],
+   [
+    "SBI",
+    8.0
+   ],
+   [
+    "HDFC Bank",
+    8.6
+   ],
+   [
+    "ICICI Bank",
+    9.25
+   ]
+  ]
+ },
+ "personal": {
+  "src": "https://univest.in/blogs/personal-loan-interest-rates-emi-eligibility",
+  "list": [
+   [
+    "Axis Bank",
+    9.99
+   ],
+   [
+    "HDFC Bank",
+    10.25
+   ],
+   [
+    "ICICI Bank",
+    10.25
+   ],
+   [
+    "Bank of Baroda",
+    10.4
+   ]
+  ]
+ },
+ "cards": [
+  {
+   "name": "SBI Cashback",
+   "headline": "5%",
+   "en": "5% online, 1% offline · Yearly fee ₹999 + GST",
+   "hi": "5% ऑनलाइन, 1% ऑफ़लाइन · सालाना शुल्क ₹999 + जीएसटी",
+   "src": "https://savesage.club/blogs/best-cashback-credit-cards-in-india"
+  },
+  {
+   "name": "Amazon Pay ICICI",
+   "headline": "5%",
+   "en": "Up to 5% on Amazon · No yearly fee",
+   "hi": "अमेज़न पर 5% तक · सालाना शुल्क नहीं",
+   "src": "https://cardmaven.in/best-cashback-credit-cards/"
+  },
+  {
+   "name": "HSBC Live+",
+   "headline": "10%",
+   "en": "10% on food and grocery, capped · Yearly fee ₹999 + GST",
+   "hi": "खाने और किराने पर 10%, सीमा तक · सालाना शुल्क ₹999 + जीएसटी",
+   "src": "https://cardmaven.in/best-cashback-credit-cards/"
+  }
+ ]
+}

@@ -252,20 +252,35 @@
   calcLoan(); calcCard();
 
   const icon = (d) => `<svg viewBox="0 0 24 24" class="ux-ico"><path d="${d}"/></svg>`;
-  // Published starting rates and card terms, checked by hand on 23 Dec 2026. They do not update by themselves.
-  const free = L('No yearly fee', 'सालाना शुल्क नहीं');
-  const fee = L('Yearly fee ₹999 + GST', 'सालाना शुल्क ₹999 + जीएसटी');
-  const MARKET = [
-    { t: L('Home loan', 'होम लोन'), c: 'home', src: 'https://dailyfinancial.in/home-loan-rates-december-2026-why-from-7-40-is-already-out-of-date-and-what-24-banks-and-hfcs-charge-after-the-repo-hike/',
-      list: [['Central Bank of India', '7.75%'], ['Bank of Maharashtra', '7.75%'], ['SBI', '8.00%'], ['HDFC Bank', '8.60%'], ['ICICI Bank', '9.25%']], best: [0, 1] },
-    { t: L('Personal loan', 'पर्सनल लोन'), c: 'personal', src: 'https://univest.in/blogs/personal-loan-interest-rates-emi-eligibility',
-      list: [['Axis Bank', '9.99%'], ['HDFC Bank', '10.25%'], ['ICICI Bank', '10.25%'], ['Bank of Baroda', '10.40%']], best: [0] },
-  ];
-  const CARDS = [
-    ['SBI Cashback', L('5% online, 1% offline', '5% ऑनलाइन, 1% ऑफ़लाइन'), fee, 'https://savesage.club/blogs/best-cashback-credit-cards-in-india'],
-    ['Amazon Pay ICICI', L('Up to 5% on Amazon', 'अमेज़न पर 5% तक'), free, 'https://cardmaven.in/best-cashback-credit-cards/'],
-    ['HSBC Live+', L('10% on food and grocery, capped', 'खाने और किराने पर 10%, सीमा तक'), fee, 'https://cardmaven.in/best-cashback-credit-cards/'],
-  ];
+  // Rates come from data/market.json online, so they change without an app update.
+  // The copy below is used until the first successful download.
+  const LIVE = 'https://raw.githubusercontent.com/rkojha90-svg/khata-auto/main/data/market.json';
+  const DEFAULTS = {"date":"2026-12-23","home":{"src":"https://dailyfinancial.in/home-loan-rates-december-2026-why-from-7-40-is-already-out-of-date-and-what-24-banks-and-hfcs-charge-after-the-repo-hike/","list":[["Central Bank of India",7.75],["Bank of Maharashtra",7.75],["SBI",8.0],["HDFC Bank",8.6],["ICICI Bank",9.25]]},"personal":{"src":"https://univest.in/blogs/personal-loan-interest-rates-emi-eligibility","list":[["Axis Bank",9.99],["HDFC Bank",10.25],["ICICI Bank",10.25],["Bank of Baroda",10.4]]},"cards":[{"name":"SBI Cashback","headline":"5%","en":"5% online, 1% offline · Yearly fee ₹999 + GST","hi":"5% ऑनलाइन, 1% ऑफ़लाइन · सालाना शुल्क ₹999 + जीएसटी","src":"https://savesage.club/blogs/best-cashback-credit-cards-in-india"},{"name":"Amazon Pay ICICI","headline":"5%","en":"Up to 5% on Amazon · No yearly fee","hi":"अमेज़न पर 5% तक · सालाना शुल्क नहीं","src":"https://cardmaven.in/best-cashback-credit-cards/"},{"name":"HSBC Live+","headline":"10%","en":"10% on food and grocery, capped · Yearly fee ₹999 + GST","hi":"खाने और किराने पर 10%, सीमा तक · सालाना शुल्क ₹999 + जीएसटी","src":"https://cardmaven.in/best-cashback-credit-cards/"}]};
+  const valid = (d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && ['home', 'personal'].every((k) => d[k] && d[k].list.length && d[k].list.every(([n, r]) => n && r > 0 && r < 60)) && d.cards && d.cards.length === 3;
+  let DATA = DEFAULTS, MARKET, CARDS;
+  function use(d) {
+    DATA = d;
+    const safe = (u) => (/^https:\/\/[^"<> ]+$/.test(u) ? u : '#');
+    MARKET = [['home', L('Home loan', 'होम लोन')], ['personal', L('Personal loan', 'पर्सनल लोन')]].map(([k, title]) => {
+      const list = [...d[k].list].sort((a, b) => a[1] - b[1]);
+      return { t: title, c: k, src: safe(d[k].src), list: list.map(([n, r]) => [esc(n), `${Number(r).toFixed(2)}%`]), best: list.map((x, i) => (x[1] === list[0][1] ? i : -1)).filter((i) => i >= 0) };
+    });
+    CARDS = d.cards.map((c) => ({ name: esc(c.name), note: esc(hi ? c.hi : c.en), headline: esc(c.headline), src: safe(c.src) }));
+  }
+  try { const d = JSON.parse(localStorage.getItem('khata_market')); use(valid(d) && d.date >= DEFAULTS.date ? d : DEFAULTS); } catch (e) { use(DEFAULTS); }
+  let pulled = 0;
+  function pull() {
+    if (Date.now() - pulled < 3600000) return;
+    pulled = Date.now();
+    fetch(LIVE, { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+      if (!valid(d) || d.date < DATA.date || JSON.stringify(d) === JSON.stringify(DATA)) return;
+      use(d);
+      try { localStorage.setItem('khata_market', JSON.stringify(d)); } catch (e) {}
+      window.khataRender();
+    }).catch(() => { pulled = 0; });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  setTimeout(pull, 1500);
   const pickCard = (state) => {
     const by = {};
     state.transactions.filter((x) => x.type === 'expense').forEach((x) => { by[x.category] = (by[x.category] || 0) + Number(x.amount || 0); });
@@ -276,8 +291,8 @@
     const item = (name, value, note, best) => `<div class="of-item${best ? ' best' : ''}"><span>${best ? ico('M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.5-3-5.5 3 1.2-6L3.2 9.400l6.100-.8z') : ''}${name}${note ? `<small>${note}</small>` : ''}</span><strong>${value}</strong></div>`;
     const head = (label, src) => `<h4>${label}<a href="${src}" target="_blank" rel="noopener">${L('Source', 'स्रोत')}</a></h4>`;
     return MARKET.map((g) => `<div class="of-group ${g.c}">${head(g.t, g.src)}${g.list.map(([n, v], i) => item(n, v, '', g.best.includes(i))).join('')}</div>`).join('')
-      + `<div class="of-group cards">${head(L('Credit cards', 'क्रेडिट कार्ड'), CARDS[pick][3])}${CARDS.map(([n, v, f], i) => item(n, '', `${v} · ${f}`, i === pick)).join('')}</div>
-      <p class="helper-note">${L('Starting rates and card terms checked on 23 Dec 2026. They change often and depend on your profile, so confirm with the bank.', 'शुरुआती दरें और कार्ड शर्तें 23 दिसंबर 2026 को देखी गईं। ये बदलती रहती हैं और आपकी प्रोफ़ाइल पर निर्भर हैं, बैंक से पक्का करें।')}</p>`;
+      + `<div class="of-group cards">${head(L('Credit cards', 'क्रेडिट कार्ड'), CARDS[pick].src)}${CARDS.map((c, i) => item(c.name, '', c.note, i === pick)).join('')}</div>
+      <p class="helper-note">${L(`Rates updated on ${DATA.date}. They depend on your profile, so confirm with the bank.`, `दरें ${DATA.date} को अपडेट हुईं। ये आपकी प्रोफ़ाइल पर निर्भर हैं, बैंक से पक्का करें।`)}</p>`;
   }
 
   // Home shows only the winners; a tap opens the full list in Money guide.
@@ -294,10 +309,10 @@
     const tile = (cls, label, name, value) => `<span class="tile ${cls}"><small>${label}</small><b>${value}</b><em>${name}</em></span>`;
     const best = (g) => g.best.map((i) => g.list[i][0]);
     const card1 = CARDS[pickCard(state)];
-    card.innerHTML = `<span class="of-title">${L('Best offers', 'सबसे अच्छे ऑफ़र')}<i>${L('Details', 'जानकारी')} ›</i></span><span class="tiles">
+    card.innerHTML = `<span class="of-title">${L('Best offers', 'सबसे अच्छे ऑफ़र')} · ${DATA.date.slice(8)}/${DATA.date.slice(5, 7)}<i>${L('Details', 'जानकारी')} ›</i></span><span class="tiles">
       ${tile('t1', MARKET[0].t, best(MARKET[0]).join(', '), MARKET[0].list[0][1])}
       ${tile('t2', MARKET[1].t, best(MARKET[1]).join(', '), MARKET[1].list[0][1])}
-      ${tile('t3', L('Credit card', 'क्रेडिट कार्ड'), card1[0], pickCard(state) === 2 ? '10%' : '5%')}</span>`;
+      ${tile('t3', L('Credit card', 'क्रेडिट कार्ड'), card1.name, card1.headline)}</span>`;
     card.onclick = () => { document.querySelector('.bnav-btn[data-view=guide]').click(); window.guideTab('offer'); window.scrollTo(0, 0); };
   }
 
