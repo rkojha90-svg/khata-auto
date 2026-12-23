@@ -1600,3 +1600,16 @@ svg { filter: none; }
 .topbar .capsule span { font-size: 10px; min-height: 0; }
 .topbar .capsule svg { width: 12px; height: 12px; }
 .topbar .capsule em { font-size: 10px; }
+
+/* Cleaner transaction rows: dividers instead of boxes, plain line icons, one quiet detail line. */
+@media (max-width: 768px) {
+  .txn-list { gap: 0; }
+  .txn-list .txn-item, body.light .txn-list .txn-item { background: transparent; border: 0; border-bottom: 1px solid rgba(148,163,184,.25); border-radius: 0; box-shadow: none; padding: 11px 2px; gap: 10px; }
+  .txn-list .txn-item:last-child { border-bottom: 0; }
+  .txn-list .txn-ico, .txn-list .txn-ico.income, .txn-list .txn-ico.expense, .txn-list .txn-ico.cc_payment { background: transparent; width: 28px; height: 28px; min-width: 28px; }
+  .txn-list .txn-meta { gap: 0; row-gap: 2px; font-size: 11px; color: var(--text-muted); }
+  .txn-list .txn-meta > span, .txn-list .txn-meta .badge { background: transparent; border: 0; padding: 0; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+  .txn-list .txn-meta > span + span::before { content: "·"; margin: 0 5px; }
+  .txn-list .txn-amt { white-space: nowrap; font-size: 15px; }
+}
+.due-banner, #heroCard, .quick-row { border-radius: 20px !important; }

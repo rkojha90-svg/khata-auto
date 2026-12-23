@@ -224,6 +224,7 @@
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       return state.transactions.filter((x) => x.type === 'expense' && x.date === key && !window.khataAtmMove(x, state.transactions)).reduce((a, x) => a + Number(x.amount || 0), 0);
     });
+    if (!totals.some(Boolean)) return '';
     const max = Math.max(1, ...totals);
     return `<div class="week"><small>${L('Last 7 days spend', 'पिछले 7 दिन का खर्च')} · ${inr(totals.reduce((a, b) => a + b, 0))}</small><div>${days.map((d, i) => `<i><s style="height:${Math.max(4, Math.round(totals[i] / max * 34))}px"></s>${d.getDate()}</i>`).join('')}</div></div>`;
   }
