@@ -1424,3 +1424,15 @@ body:not(.light) .of-item.best strong { color: #5eead4; }
 .consent { position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,.55); display: flex; align-items: flex-end; justify-content: center; }
 .consent > div { background: #fff; color: #0f172a; width: 100%; max-width: 480px; max-height: 92vh; overflow: auto; border-radius: 22px 22px 0 0; padding: 18px; font-size: 13px; }
 .consent .btn { width: 100%; margin-top: 8px; justify-content: center; }
+#cardsGrid .cc-visual, #loansGrid .cc-visual { cursor: pointer; }
+.dt-back { position: fixed; inset: 0; z-index: 900; background: rgba(15,23,42,.5); display: flex; align-items: flex-end; justify-content: center; }
+.dt-box { background: #fff; color: #0f172a; width: 100%; max-width: 480px; max-height: 88vh; overflow: auto; border-radius: 22px 22px 0 0; padding: 0 16px 20px; }
+body:not(.light) .dt-box, body:not(.light) .dt-head { background: #161b26; color: #e5e7eb; }
+.dt-head { position: sticky; top: 0; background: #fff; display: flex; justify-content: space-between; align-items: center; padding: 14px 0 8px; }
+.dt-head h3 { margin: 0; font-size: 16px; }
+.dt-head button { background: none; border: 0; color: inherit; cursor: pointer; }
+.dt-head svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.dt-box .smart-row small { display: block; font-size: 11px; opacity: .65; }
+.dt-box h4 { margin: 14px 0 4px; }
+.dt-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: right; }
+.dt-table td, .dt-table th { padding: 5px 2px; border-top: 1px solid rgba(100,116,139,.18); }
