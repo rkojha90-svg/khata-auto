@@ -1396,3 +1396,12 @@ body:not(.light) .gd-tabs button { background: #161b26; color: #e5e7eb; }
 #offerCard { background: linear-gradient(150deg, rgba(254,243,199,.55), rgba(204,251,241,.35)) !important; }
 #tapCard { margin-bottom: 10px; }
 #tapCard .helper-note { margin: 8px 0 0; }
+
+.of-group { border-radius: 14px; padding: 8px 10px; margin-top: 8px; color: #0f172a; }
+.of-group.home { background: #e0f2fe; } .of-group.personal { background: #f3e8ff; } .of-group.cards { background: #fef3c7; }
+.of-group h4 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 13px; }
+#view-dashboard .of-group a { font-size: 11px; font-weight: 500; color: #0369a1; }
+.of-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; font-size: 12.5px; }
+.of-item small { display: block; font-size: 11px; opacity: .75; }
+.of-item.best { background: linear-gradient(90deg, #0d9488, #059669); color: #fff; border-radius: 10px; font-weight: 700; margin: 3px 0; box-shadow: 0 6px 14px -8px #059669; }
+.of-item.best .gd-ico { stroke: #fde047; }

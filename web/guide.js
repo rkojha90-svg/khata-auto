@@ -223,16 +223,41 @@
   calcLoan(); calcCard();
 
   const icon = (d) => `<svg viewBox="0 0 24 24" class="ux-ico"><path d="${d}"/></svg>`;
+  // Published starting rates and card terms, checked by hand on 23 Dec 2026. They do not update by themselves.
+  const free = L('No yearly fee', 'सालाना शुल्क नहीं');
+  const fee = L('Yearly fee ₹999 + GST', 'सालाना शुल्क ₹999 + जीएसटी');
+  const MARKET = [
+    { t: L('Home loan', 'होम लोन'), c: 'home', src: 'https://dailyfinancial.in/home-loan-rates-december-2026-why-from-7-40-is-already-out-of-date-and-what-24-banks-and-hfcs-charge-after-the-repo-hike/',
+      list: [['Central Bank of India', '7.75%'], ['Bank of Maharashtra', '7.75%'], ['SBI', '8.00%'], ['HDFC Bank', '8.60%'], ['ICICI Bank', '9.25%']], best: [0, 1] },
+    { t: L('Personal loan', 'पर्सनल लोन'), c: 'personal', src: 'https://univest.in/blogs/personal-loan-interest-rates-emi-eligibility',
+      list: [['Axis Bank', '9.99%'], ['HDFC Bank', '10.25%'], ['ICICI Bank', '10.25%'], ['Bank of Baroda', '10.40%']], best: [0] },
+  ];
+  const CARDS = [
+    ['SBI Cashback', L('5% online, 1% offline', '5% ऑनलाइन, 1% ऑफ़लाइन'), fee, 'https://savesage.club/blogs/best-cashback-credit-cards-in-india'],
+    ['Amazon Pay ICICI', L('Up to 5% on Amazon', 'अमेज़न पर 5% तक'), free, 'https://cardmaven.in/best-cashback-credit-cards/'],
+    ['HSBC Live+', L('10% on food and grocery, capped', 'खाने और किराने पर 10%, सीमा तक'), fee, 'https://cardmaven.in/best-cashback-credit-cards/'],
+  ];
+  function market(state) {
+    const by = {};
+    state.transactions.filter((x) => x.type === 'expense').forEach((x) => { by[x.category] = (by[x.category] || 0) + Number(x.amount || 0); });
+    const pick = (by['Food & Dining'] || 0) + (by.Groceries || 0) > (by.Shopping || 0) ? 2 : 0;
+    const item = (name, value, note, best) => `<div class="of-item${best ? ' best' : ''}"><span>${best ? ico('M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.5-3-5.5 3 1.2-6L3.2 9.400l6.100-.8z') : ''}${name}${note ? `<small>${note}</small>` : ''}</span><strong>${value}</strong></div>`;
+    const head = (label, src) => `<h4>${label}<a href="${src}" target="_blank" rel="noopener">${L('Source', 'स्रोत')}</a></h4>`;
+    return MARKET.map((g) => `<div class="of-group ${g.c}">${head(g.t, g.src)}${g.list.map(([n, v], i) => item(n, v, '', g.best.includes(i))).join('')}</div>`).join('')
+      + `<div class="of-group cards">${head(L('Credit cards', 'क्रेडिट कार्ड'), CARDS[pick][3])}${CARDS.map(([n, v, f], i) => item(n, '', `${v} · ${f}`, i === pick)).join('')}</div>
+      <p class="helper-note">${L('Starting rates and card terms checked on 23 Dec 2026. They change often and depend on your profile, so confirm with the bank.', 'शुरुआती दरें और कार्ड शर्तें 23 दिसंबर 2026 को देखी गईं। ये बदलती रहती हैं और आपकी प्रोफ़ाइल पर निर्भर हैं, बैंक से पक्का करें।')}</p>`;
+  }
+
   function homeOffers(state) {
     let card = $('offerCard');
     if (!card) {
       card = document.createElement('div'); card.id = 'offerCard'; card.className = 'kpi-card';
-      (document.querySelector('.quick-row') || document.querySelector('#view-dashboard .kpi-grid')).after(card);
+      ($('heroCard') || document.querySelector('#view-dashboard .kpi-grid')).after(card);
     }
     const best = [['gdLoan', L('Best loan offer', 'सबसे अच्छा लोन ऑफ़र')], ['gdCard', L('Best card offer', 'सबसे अच्छा कार्ड ऑफ़र')]]
       .map(([id, label]) => { const r = $(id).querySelector('.smart-row'); return r ? row(label, `${r.querySelector('span').textContent.replace('✓ ', '')} · ${r.querySelector('strong').textContent}`) : ''; }).join('');
     const tip = $('gdTips').querySelector('.gd-tip');
-    card.innerHTML = `<h3 class="card-title">${icon('M3 12V4h8l10 10-7 7zM7.5 8h.1')} ${L('Offers for you', 'आपके लिए ऑफ़र')}</h3>${best}${tip ? tip.outerHTML : ''}
+    card.innerHTML = `<h3 class="card-title">${icon('M3 12V4h8l10 10-7 7zM7.5 8h.1')} ${L('Offers for you', 'आपके लिए ऑफ़र')}</h3>${market(state)}${best}${tip ? tip.outerHTML : ''}
       <div class="gd-links">${LINKS.slice(0, 3).map(([t, u]) => `<a class="btn btn-sm" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}
       <button class="btn btn-primary btn-sm" type="button">${L('Compare offers', 'ऑफ़र तुलना करें')}</button></div>`;
     card.querySelector('button').onclick = () => document.querySelector('.bnav-btn[data-view=guide]').click(); window.guideTab('offer');
