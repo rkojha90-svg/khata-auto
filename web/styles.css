@@ -1588,3 +1588,8 @@ svg { filter: none; }
 .bnav-btn svg { width: 26px; height: 26px; }
 .topbar h1, .topbar h2, .topbar .page-title { font-size: 16px; }
 .topbar .topbar-actions .btn:not(.btn-primary) { padding: 5px 3px; }
+/* Slimmer top switches */
+.capsule { grid-template-columns: 25px 25px; height: 27px; padding: 2px; }
+.capsule i { width: 25px; height: 27px; border-radius: 999px; }
+.capsule.on i { transform: translateX(25px); }
+.capsule svg { width: 15px; height: 15px; }
