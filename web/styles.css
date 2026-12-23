@@ -1544,17 +1544,3 @@ body.light .card, body.light .kpi-card, body.light .modal-card {
 #view-dashboard > #toolCard { order: 14; }
 #view-dashboard > #clearDemo { order: 30; align-self: center; }
 #view-dashboard > #heroCard, #view-dashboard > .quick-row, #view-dashboard > .kpi-grid { margin-bottom: 12px; }
-
-/* Home pages */
-#view-dashboard > .page-off { display: none !important; }
-#view-dashboard.active { min-height: 70vh; }
-#view-dashboard > .home-tabs { order: 0; display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
-.home-tabs::-webkit-scrollbar { display: none; }
-.home-tabs button { flex: none; border: 1px solid var(--border, #ccc); background: transparent; color: var(--text-muted); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; }
-.home-tabs button.on { background: #0f766e; border-color: #0f766e; color: #fff; }
-@media (prefers-reduced-motion: no-preference) {
-  #view-dashboard.slide-left > :not(.home-tabs) { animation: from-right .22s ease-out; }
-  #view-dashboard.slide-right > :not(.home-tabs) { animation: from-left .22s ease-out; }
-  @keyframes from-right { from { opacity: 0; transform: translateX(36px); } }
-  @keyframes from-left { from { opacity: 0; transform: translateX(-36px); } }
-}
