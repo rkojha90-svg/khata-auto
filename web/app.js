@@ -41,9 +41,10 @@
       .replace(/"/g, '&quot;');
   }
 
+  const INR_FMT = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
   function fmtINR(n) {
     const val = Number(n) || 0;
-    return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    return '₹' + INR_FMT.format(val);
   }
 
   function showToast(msg, isError) {
@@ -318,6 +319,8 @@
     });
   }
 
+  let shown = 40;
+  let shownFor = '';
   function renderTransactions() {
     const list = getFilteredTransactions();
     $('txnCount').textContent = list.length;
@@ -326,7 +329,13 @@
       box.innerHTML = `<div class="chart-empty">No matching transactions found.</div>`;
       return;
     }
-    box.innerHTML = `<div class="txn-list">${list.map((tx) => renderTxnItem(tx, false)).join('')}</div>`;
+    // Only a screenful or two is drawn; thousands of rows made every tap slow.
+    const key = ['searchInput', 'filterType', 'filterMode', 'filterCategory', 'filterSource', 'globalMonth'].map((id) => ($(id) || {}).value).join('|');
+    if (key !== shownFor) { shownFor = key; shown = 40; }
+    const hi = localStorage.getItem('khata_ui_lang') === 'hi';
+    const more = list.length > shown ? `<button type="button" class="btn btn-sm" id="txnMore">${hi ? 'और दिखाएँ' : 'Show more'} (${list.length - shown})</button>` : '';
+    box.innerHTML = `<div class="txn-list">${list.slice(0, shown).map((tx) => renderTxnItem(tx, false)).join('')}</div>${more}`;
+    if (more) $('txnMore').onclick = () => { shown += 40; renderTransactions(); };
     box.querySelectorAll('[data-edit-id]').forEach((btn) => {
       btn.onclick = () => openTxnModal(btn.dataset.editId);
     });
