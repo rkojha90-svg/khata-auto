@@ -153,12 +153,41 @@
     view.lastElementChild.before(box);
   });
 
+  // Own mobile and PAN, kept only on this phone: not part of backup or cloud sync.
+  const ME = 'khata_me';
+  const mine = document.createElement('div'); mine.className = 'kpi-card book-form'; mine.dataset.me = '1';
+  view.append(mine);
+  function drawMe() {
+    let me = null;
+    try { me = JSON.parse(localStorage.getItem(ME)); } catch (e) {}
+    const portals = [
+      [L('Income, TDS and PAN records', 'आय, टीडीएस और पैन रिकॉर्ड'), 'https://www.incometax.gov.in/'],
+      [L('Loans, cards and credit score', 'लोन, कार्ड और क्रेडिट स्कोर'), 'https://www.cibil.com/freecibilscore'],
+      [L('PF passbook', 'पीएफ पासबुक'), 'https://passbook.epfindia.gov.in/'],
+      [L('Documents in DigiLocker', 'डिजिलॉकर दस्तावेज़'), 'https://www.digilocker.gov.in/'],
+    ];
+    mine.innerHTML = `<h3 class="card-title">${L('My details', 'मेरी जानकारी')}</h3>` + (me
+      ? `<div class="smart-row"><span>${L('Mobile', 'मोबाइल')}</span><strong>XXXXXX${esc(me.m.slice(-4))}</strong></div><div class="smart-row"><span>${L('PAN', 'पैन')}</span><strong>XXXXXX${esc(me.p.slice(-4))}</strong></div><button type="button" class="btn btn-sm" id="meDel">${L('Delete', 'मिटाएँ')}</button>`
+      : `<label class="helper-note">${L('Mobile number', 'मोबाइल नंबर')}<input class="input" id="meMob" type="tel" inputmode="numeric" maxlength="10" autocomplete="off"></label>
+        <label class="helper-note">${L('PAN', 'पैन')}<input class="input" id="mePan" maxlength="10" autocomplete="off" autocapitalize="characters"></label>
+        <button type="button" class="btn btn-primary" id="meSave">${L('Save on this phone', 'इसी फ़ोन पर सेव करें')}</button>`)
+      + `<h3 class="card-title">${L('See your official records', 'अपना सरकारी रिकॉर्ड देखें')}</h3>` + portals.map(([a, u]) => `<div class="smart-row"><a href="${u}" target="_blank" rel="noopener">${a} ›</a></div>`).join('')
+      + `<p class="helper-note">${L('Each site asks you to sign in with an OTP. KhataAuto does not send your number or PAN anywhere.', 'हर साइट पर ओटीपी से लॉगिन करना होगा। खाताऑटो आपका नंबर या पैन कहीं नहीं भेजता।')}</p>`;
+    if (me) mine.querySelector('#meDel').onclick = () => { if (confirm(L('Delete your saved number and PAN?', 'सेव किया नंबर और पैन मिटाएँ?'))) { localStorage.removeItem(ME); drawMe(); } };
+    else mine.querySelector('#meSave').onclick = () => {
+      const m = mine.querySelector('#meMob').value.trim(), pan = mine.querySelector('#mePan').value.trim().toUpperCase();
+      if (!/^[6-9]\d{9}$/.test(m) || !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) { alert(L('Enter a 10 digit mobile number and a valid PAN.', '10 अंकों का मोबाइल नंबर और सही पैन डालें।')); return; }
+      localStorage.setItem(ME, JSON.stringify({ m, p: pan })); drawMe();
+    };
+  }
+  drawMe();
+
   // Pill tabs: one section at a time. Icons sit beside every heading.
   const ico = (d) => `<svg viewBox="0 0 24 24" class="gd-ico"><path d="${d}"/></svg>`;
-  const I = { you: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-5 15-5 16 0', tax: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', offer: 'M3 12V4h8l10 10-7 7zM7.5 8h.1', calc: 'M5 3h14v18H5zM8 7h8M8 12h.1M12 12h.1M16 12h.1M8 16h.1M12 16h.1M16 16h.1', news: 'M4 4h13v16H4zM17 8h3v10a2 2 0 0 1-3 2M7 8h7M7 12h7M7 16h4' };
-  const TABS = [['you', L('For you', 'आपके लिए')], ['tax', L('Tax', 'टैक्स')], ['offer', L('Offers', 'ऑफ़र')], ['calc', L('Calculators', 'कैलकुलेटर')], ['news', L('News', 'समाचार')]];
+  const I = { me: 'M5 3h14v18H5zM12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 17c.5-4 7.500-4 8 0', you: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-5 15-5 16 0', tax: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', offer: 'M3 12V4h8l10 10-7 7zM7.5 8h.1', calc: 'M5 3h14v18H5zM8 7h8M8 12h.1M12 12h.1M16 12h.1M8 16h.1M12 16h.1M16 16h.1', news: 'M4 4h13v16H4zM17 8h3v10a2 2 0 0 1-3 2M7 8h7M7 12h7M7 16h4' };
+  const TABS = [['me', L('My details', 'मेरी जानकारी')], ['you', L('For you', 'आपके लिए')], ['tax', L('Tax', 'टैक्स')], ['offer', L('Offers', 'ऑफ़र')], ['calc', L('Calculators', 'कैलकुलेटर')], ['news', L('News', 'समाचार')]];
   [...view.children].forEach((c) => {
-    const tab = c.querySelector('#gdTips') ? 'you' : c.querySelector('#gdTax') ? 'tax' : c.querySelector('#gdNews') ? 'news' : c.classList.contains('gd-calc') ? 'calc' : 'offer';
+    const tab = c.dataset.me ? 'me' : c.querySelector('#gdTips') ? 'you' : c.querySelector('#gdTax') ? 'tax' : c.querySelector('#gdNews') ? 'news' : c.classList.contains('gd-calc') ? 'calc' : 'offer';
     c.dataset.tab = tab;
     const h = c.querySelector('h3, summary');
     h.insertAdjacentHTML('afterbegin', ico(I[tab]));
