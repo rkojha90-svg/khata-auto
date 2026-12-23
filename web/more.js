@@ -147,3 +147,19 @@
     if (window.khataRender) window.khataRender();
   });
 })();
+
+// Greeting at the top of Home.
+document.addEventListener('DOMContentLoaded', () => {
+  const view = document.getElementById('view-dashboard');
+  if (!view) return;
+  let hi = false;
+  try { hi = localStorage.getItem('khata_ui_lang') === 'hi'; } catch (e) {}
+  const d = new Date(), h = d.getHours();
+  const part = h < 12 ? 0 : h < 17 ? 1 : 2;
+  const box = document.createElement('div');
+  box.className = 'greet';
+  box.innerHTML = '<strong></strong><span></span>';
+  box.firstChild.textContent = (hi ? ['सुप्रभात', 'नमस्कार', 'शुभ संध्या'] : ['Good morning', 'Good afternoon', 'Good evening'])[part];
+  box.lastChild.textContent = d.toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+  view.prepend(box);
+});

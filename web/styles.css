@@ -1504,3 +1504,23 @@ body.light .card, body.light .kpi-card, body.light .modal-card {
   background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.03));
 }
 .btn:active { transform: translateY(1px); }
+
+/* Decoration: greeting, colour accents, line icons without boxes, gentle entrance. */
+.greet { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 10px; }
+.greet strong { font-size: 22px; letter-spacing: -.01em; }
+.greet span { font-size: 13px; color: var(--text-muted); }
+.kpi-card { position: relative; overflow: hidden; }
+.kpi-card::before { content: ""; display: block; position: absolute; left: 14px; right: 14px; top: 0; height: 3px; border-radius: 0 0 6px 6px; background: var(--accent, var(--primary)); }
+.kpi-card.income { --accent: linear-gradient(90deg, #10b981, #34d399); }
+.kpi-card.expense { --accent: linear-gradient(90deg, #f43f5e, #fb923c); }
+.kpi-card.balance { --accent: linear-gradient(90deg, #2563eb, #22d3ee); }
+.kpi-card.cards { --accent: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.kpi-card.kpi-card .kpi-ico-pill { background: transparent; border: 0; box-shadow: none; }
+.card-title { display: flex; align-items: center; gap: 8px; }
+.card-title::before { content: ""; width: 4px; height: 16px; border-radius: 4px; background: linear-gradient(180deg, #0d9488, #22d3ee); flex: none; }
+.txn-item { border-radius: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .view.active > * { animation: rise .28s ease-out both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+}
+.card-title:has(svg)::before { display: none; }
