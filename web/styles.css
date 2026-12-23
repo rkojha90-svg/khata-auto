@@ -1544,3 +1544,17 @@ body.light .card, body.light .kpi-card, body.light .modal-card {
 #view-dashboard > #toolCard { order: 14; }
 #view-dashboard > #clearDemo { order: 30; align-self: center; }
 #view-dashboard > #heroCard, #view-dashboard > .quick-row, #view-dashboard > .kpi-grid { margin-bottom: 12px; }
+
+/* Search bar with camera and mic */
+#view-dashboard > .find-bar { order: 1; display: flex; align-items: center; gap: 4px; margin: 0 0 12px; padding: 0 8px 0 14px; border: 1px solid rgba(148,163,184,.45); border-radius: 999px; background: var(--card, transparent); }
+body.light #view-dashboard > .find-bar { background: #fff; }
+.find-bar button { border: 0; background: transparent; color: var(--text-muted); padding: 11px 8px; font: inherit; display: flex; align-items: center; gap: 10px; }
+.find-bar .find-text { flex: 1; text-align: left; }
+.find-bar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Flat tabs, buttons and icons */
+.btn, .btn-primary, .gd-tabs button, .bnav-btn, .quick-row, .quick-row button, .topbar button, .kpi-ico-pill, .cc-visual { box-shadow: none !important; }
+.btn-primary { background: #0f766e; }
+.btn-primary::after, .cc-visual::after { display: none; }
+.bnav-btn.active { background: transparent; }
+svg { filter: none; }

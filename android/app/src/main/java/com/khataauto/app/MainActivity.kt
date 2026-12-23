@@ -56,6 +56,31 @@ class MainActivity : ComponentActivity() {
         if (!it) toast("Notifications are not allowed")
     }
 
+    private var scanUri: Uri? = null
+    private var scanHindi = false
+
+    private val takeBill = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = scanUri
+        val file = File(cacheDir, "scans/bill.jpg")
+        if (!ok || uri == null) { file.delete(); return@registerForActivityResult }
+        val fail = { file.delete(); toast(if (scanHindi) "बिल पढ़ा नहीं जा सका" else "Could not read the bill") }
+        try {
+            com.google.mlkit.vision.text.TextRecognition
+                .getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS)
+                .process(com.google.mlkit.vision.common.InputImage.fromFilePath(this, uri))
+                .addOnSuccessListener { result ->
+                    file.delete()
+                    web.evaluateJavascript("window.onBillText && window.onBillText(${org.json.JSONObject.quote(result.text)})", null)
+                }
+                .addOnFailureListener { fail() }
+        } catch (e: Exception) { fail() }
+    }
+
+    private val hear = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val said = it.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (said != null) web.evaluateJavascript("window.onVoiceText && window.onVoiceText(${org.json.JSONObject.quote(said)})", null)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -193,6 +218,24 @@ class MainActivity : ComponentActivity() {
             val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
             bars.isAppearanceLightStatusBars = !dark
             bars.isAppearanceLightNavigationBars = !dark
+        }
+
+        @JavascriptInterface fun scanBill(hindi: Boolean) = runOnUiThread {
+            scanHindi = hindi
+            try {
+                val file = File(cacheDir, "scans/bill.jpg").apply { parentFile?.mkdirs() }
+                val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+                scanUri = uri
+                takeBill.launch(uri)
+            } catch (e: Exception) { toast(if (hindi) "कैमरा नहीं खुला" else "Camera could not open") }
+        }
+
+        @JavascriptInterface fun listen(hindi: Boolean) = runOnUiThread {
+            try {
+                hear.launch(Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, if (hindi) "hi-IN" else "en-IN"))
+            } catch (e: Exception) { toast(if (hindi) "इस फ़ोन में आवाज़ पहचान नहीं है" else "Voice input is not available on this phone") }
         }
 
         @JavascriptInterface fun exitApp() = runOnUiThread { finish() }

@@ -72,6 +72,54 @@
     };
     $('srText').focus();
   }
+  // Home search bar with camera (read a bill) and microphone (speak the search).
+  const searchFor = (q) => {
+    document.querySelector('.dt-back.sr')?.remove();
+    search();
+    if (q) { $('srText').value = q; $('srText').oninput(); $('srText').blur(); }
+  };
+  function billEntry(text) {
+    const lines = String(text).split('\n').map((l) => l.trim()).filter(Boolean);
+    const nums = (l) => (l.replace(/(\d),(?=\d)/g, '$1').match(/\d+(\.\d{1,2})?/g) || []).map(Number).filter((n) => n > 0 && n < 1e7);
+    const totals = lines.flatMap((l, i) => (/total|payable|amount|net amt/i.test(l) && !/sub\s*total|qty|items/i.test(l)
+      ? (nums(l).length ? nums(l) : nums(lines[i + 1] || '')) : []));
+    const money = lines.flatMap((l) => (/₹|rs\.?\s*\d|\d\.\d{2}\b/i.test(l) ? nums(l) : []));
+    const amount = Math.max(0, ...(totals.length ? totals : money));
+    const shop = (lines.find((l) => /[A-Za-z]{3}/.test(l) && !/invoice|receipt|bill|gst/i.test(l)) || '').replace(/[^A-Za-z .&]/g, '').trim().slice(0, 30);
+    return amount ? `${shop || L('Bill', 'बिल')} ${amount}` : '';
+  }
+  window.onBillText = (text) => {
+    const line = billEntry(text), box = document.getElementById('cashText');
+    if (!line || !box) { alert(L('No amount found on the bill. Take a clearer photo.', 'बिल पर रकम नहीं मिली। साफ़ फ़ोटो लें।')); return; }
+    document.querySelector('[data-view="dashboard"]').click();
+    box.value = line;
+    box.scrollIntoView({ block: 'center' });
+    alert(L('Check the name and amount, then press Add.', 'नाम और रकम जाँचकर जोड़ें दबाएँ।'));
+  };
+  window.onVoiceText = searchFor;
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function mic() {
+    if (window.Native && window.Native.listen) { window.Native.listen(hi); return; }
+    const r = new Speech();
+    r.lang = hi ? 'hi-IN' : 'en-IN';
+    r.onresult = (e) => searchFor(e.results[0][0].transcript);
+    r.onerror = () => alert(L('Could not hear you.', 'आवाज़ सुनाई नहीं दी।'));
+    r.start();
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const view = document.getElementById('view-dashboard');
+    if (!view) return;
+    const bar = document.createElement('div');
+    bar.className = 'find-bar';
+    bar.innerHTML = `<button type="button" class="find-text">${ico('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5')}<span>${L('Search', 'खोजें')}</span></button>`
+      + (window.Native && window.Native.scanBill ? `<button type="button" class="find-cam" aria-label="${L('Scan a bill', 'बिल स्कैन करें')}">${ico('M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z')}</button>` : '')
+      + ((window.Native && window.Native.listen) || Speech ? `<button type="button" class="find-mic" aria-label="${L('Speak', 'बोलें')}">${ico('M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3')}</button>` : '');
+    bar.querySelector('.find-text').onclick = () => searchFor('');
+    bar.querySelector('.find-cam')?.addEventListener('click', () => window.Native.scanBill(hi));
+    bar.querySelector('.find-mic')?.addEventListener('click', mic);
+    const greet = view.querySelector('.greet');
+    if (greet) greet.after(bar); else view.prepend(bar);
+  });
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'sr-btn'; button.setAttribute('aria-label', L('Search', 'खोजें'));
   button.innerHTML = '<svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>';
