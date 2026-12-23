@@ -163,3 +163,55 @@ document.addEventListener('DOMContentLoaded', () => {
   box.lastChild.textContent = d.toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   view.prepend(box);
 });
+
+// Home as swipeable pages instead of one long scroll. Nothing is moved; other pages are only hidden.
+document.addEventListener('DOMContentLoaded', () => {
+  const view = document.getElementById('view-dashboard');
+  if (!view) return;
+  let hi = false;
+  try { hi = localStorage.getItem('khata_ui_lang') === 'hi'; } catch (e) {}
+  const names = hi ? ['सार', 'एंट्री', 'बिल', 'हाल', 'चार्ट', 'विश्लेषण', 'और'] : ['Summary', 'Entry', 'Bills', 'Recent', 'Charts', 'Analysis', 'More'];
+  const pageOf = (el) => (el.matches('.greet, #heroCard, .quick-row, .kpi-grid') ? 0
+    : el.matches('#cashCard, #tapCard') ? 1
+      : el.matches('#dueBannerSlot, #offerCard') ? 2
+        : el.matches('.grid-2') ? (el.querySelector('#recentTxnList') ? 3 : 4)
+          : el.matches('#smartCard, .score-hero-grid') ? 5 : 6);
+  const tabs = document.createElement('div');
+  tabs.className = 'home-tabs';
+  tabs.innerHTML = names.map((n, i) => `<button type="button" data-page="${i}">${n}</button>`).join('');
+  view.prepend(tabs);
+  let page = 0;
+  const apply = () => [...view.children].forEach((el) => { if (el !== tabs) el.classList.toggle('page-off', pageOf(el) !== page); });
+  const go = (n) => {
+    if (n < 0 || n >= names.length) return;
+    const dir = n > page ? 'slide-left' : 'slide-right';
+    page = n;
+    apply();
+    [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === page));
+    tabs.children[page].scrollIntoView({ block: 'nearest', inline: 'center' });
+    window.scrollTo(0, 0);
+    view.classList.remove('slide-left', 'slide-right');
+    void view.offsetWidth;
+    view.classList.add(dir);
+  };
+  tabs.onclick = (e) => { const b = e.target.closest('button'); if (b) go(Number(b.dataset.page)); };
+  let start = null;
+  view.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    // Leave sideways-scrolling strips and text boxes alone.
+    let own = !!e.target.closest('input, textarea, select, .home-tabs');
+    for (let el = e.target; el && el !== view && !own; el = el.parentElement) {
+      own = el.scrollWidth > el.clientWidth + 8 && /auto|scroll/.test(getComputedStyle(el).overflowX);
+    }
+    start = own || e.touches.length > 1 ? null : [t.clientX, t.clientY];
+  }, { passive: true });
+  view.addEventListener('touchend', (e) => {
+    if (!start) return;
+    const t = e.changedTouches[0], dx = t.clientX - start[0], dy = t.clientY - start[1];
+    start = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(page + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  new MutationObserver(apply).observe(view, { childList: true });
+  apply();
+  tabs.children[0].classList.add('on');
+});
