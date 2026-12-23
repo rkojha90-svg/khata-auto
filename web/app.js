@@ -44,7 +44,7 @@
   const INR_FMT = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
   function fmtINR(n) {
     const val = Number(n) || 0;
-    return '₹' + INR_FMT.format(val);
+    return (val < 0 ? '-₹' : '₹') + INR_FMT.format(Math.abs(val));
   }
 
   function showToast(msg, isError) {

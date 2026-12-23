@@ -211,3 +211,30 @@ document.addEventListener('DOMContentLoaded', () => {
   box.lastChild.textContent = d.toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   view.prepend(box);
 });
+
+// Amounts on Home count up to their new value.
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const shown = {};
+  const base = window.khataExtras;
+  window.khataExtras = (state) => {
+    base(state);
+    ['kpiIncome', 'kpiExpense', 'kpiBalance', 'kpiCardDue'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const final = el.textContent, to = Number(final.replace(/[^\d.-]/g, '')), from = shown[id] || 0;
+      shown[id] = to;
+      el.dataset.final = final;
+      if (!Number.isFinite(to) || to === from) return;
+      const start = performance.now();
+      const step = (now) => {
+        if (el.dataset.final !== final) return; // a newer value has arrived
+        const p = Math.min(1, (now - start) / 450);
+        el.textContent = p < 1 ? '₹' + Math.round(from + (to - from) * (1 - (1 - p) ** 3)).toLocaleString('en-IN') : final;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  };
+  if (window.khataRender) window.khataRender();
+});

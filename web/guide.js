@@ -214,7 +214,25 @@
     const pct = inc ? Math.max(0, Math.min(100, Math.round(left / inc * 100))) : 0;
     card.innerHTML = `<div><small>${L('Saved this month', 'इस महीने की बचत')}</small><b>${left < 0 ? '-' : ''}${inr(Math.abs(left))}</b>
       <span>${ico('M12 19V5M6 11l6-6 6 6')}${inr(inc)}</span><span>${ico('M12 5v14M6 13l6 6 6-6')}${inr(exp)}</span></div>
-      <div class="ring" style="--p:${pct}"><em>${pct}%</em></div>${weekBars(state)}`;
+      <div class="ring" style="--p:${pct}"><em>${pct}%</em></div>${trend(state)}${weekBars(state)}`;
+  }
+
+  // This month's spending against the same days of last month.
+  function trend(state) {
+    const now = new Date(), day = now.getDate();
+    const total = (back) => {
+      const m = new Date(now.getFullYear(), now.getMonth() - back, 1);
+      const key = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
+      return state.transactions.filter((x) => x.type === 'expense' && String(x.date).startsWith(key) && Number(String(x.date).slice(8, 10)) <= day && !window.khataAtmMove(x, state.transactions))
+        .reduce((a, x) => a + Number(x.amount || 0), 0);
+    };
+    const cur = total(0), old = total(1);
+    if (!old) return '';
+    const diff = Math.round((cur - old) / old * 100);
+    const text = diff > 0 ? L(`Spending ${diff}% more than last month`, `पिछले महीने से ${diff}% ज़्यादा खर्च`)
+      : diff < 0 ? L(`Spending ${-diff}% less than last month`, `पिछले महीने से ${-diff}% कम खर्च`)
+        : L('Spending same as last month', 'पिछले महीने जितना ही खर्च');
+    return `<p class="trend ${diff > 0 ? 'up' : 'down'}">${ico(diff > 0 ? 'M3 17l6-6 4 4 8-8M15 7h6v6' : 'M3 7l6 6 4-4 8 8M15 17h6v-6')}${text}</p>`;
   }
 
   // Spend on each of the last 7 days, as small bars inside the balance card.

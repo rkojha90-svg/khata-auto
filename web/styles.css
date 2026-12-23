@@ -1627,3 +1627,57 @@ body:not(.light) .kpi-card .kpi-ico-pill, body:not(.light) .kpi-card .kpi-ico-pi
 #offerCard .tile:nth-of-type(2) { background: #155e75 !important; }
 #offerCard .tile:nth-of-type(3) { background: #1e4976 !important; }
 body.light .due-banner { background: #f0fdfa !important; border-color: #99f6e4 !important; }
+
+/* Soft colours, one per kind of money, on light tints. */
+.kpi-card.kpi-card.income, body.light .kpi-card.kpi-card.income { background: #ecfdf5; border-color: #bbf7d0; }
+.kpi-card.kpi-card.expense, body.light .kpi-card.kpi-card.expense { background: #fff1f2; border-color: #fecdd3; }
+.kpi-card.kpi-card.balance, body.light .kpi-card.kpi-card.balance { background: #eff6ff; border-color: #bfdbfe; }
+.kpi-card.kpi-card.cards, body.light .kpi-card.kpi-card.cards { background: #fffbeb; border-color: #fde68a; }
+body:not(.light) .kpi-card.kpi-card.income { background: #0d2a22; border-color: #14532d; }
+body:not(.light) .kpi-card.kpi-card.expense { background: #2d1620; border-color: #6b2132; }
+body:not(.light) .kpi-card.kpi-card.balance { background: #111f36; border-color: #1e3a6b; }
+body:not(.light) .kpi-card.kpi-card.cards { background: #2b2210; border-color: #6b4e11; }
+body.light .kpi-card.income .kpi-ico-pill, body.light .kpi-card.income .kpi-ico-pill svg { color: #059669 !important; }
+body.light .kpi-card.expense .kpi-ico-pill, body.light .kpi-card.expense .kpi-ico-pill svg { color: #e11d48 !important; }
+body.light .kpi-card.balance .kpi-ico-pill, body.light .kpi-card.balance .kpi-ico-pill svg { color: #2563eb !important; }
+body.light .kpi-card.cards .kpi-ico-pill, body.light .kpi-card.cards .kpi-ico-pill svg { color: #d97706 !important; }
+body.light .quick-row > :nth-child(2) svg, body.light #tapCard .card-title svg { color: #7c3aed !important; }
+body.light .quick-row > :nth-child(3) svg { color: #d97706 !important; }
+body.light .quick-row > :nth-child(4) svg { color: #2563eb !important; }
+#tapCard .gd-links > :nth-child(1) { background: #fef3c7; border-color: #fde68a; color: #78350f; }
+#tapCard .gd-links > :nth-child(2) { background: #dbeafe; border-color: #bfdbfe; color: #1e3a8a; }
+#tapCard .gd-links > :nth-child(3) { background: #ede9fe; border-color: #ddd6fe; color: #4c1d95; }
+#tapCard .gd-links > :nth-child(4) { background: #dcfce7; border-color: #bbf7d0; color: #14532d; }
+#offerCard .tile:nth-of-type(1) { background: linear-gradient(145deg, #0d9488, #0f766e) !important; }
+#offerCard .tile:nth-of-type(2) { background: linear-gradient(145deg, #6366f1, #4338ca) !important; }
+#offerCard .tile:nth-of-type(3) { background: linear-gradient(145deg, #ea580c, #c2410c) !important; }
+.week s { background: linear-gradient(180deg, #2dd4bf, #0d9488); }
+#heroCard .trend { flex-basis: 100%; display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; font-weight: 600; }
+#heroCard .trend svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+#heroCard .trend.up { color: #b91c1c; }
+#heroCard .trend.down { color: #047857; }
+body:not(.light) #heroCard .trend.up { color: #fca5a5; }
+body:not(.light) #heroCard .trend.down { color: #6ee7b7; }
+.bnav-btn.active { position: relative; color: #0d9488; }
+.bnav-btn.active::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 18px; height: 3px; margin-left: -9px; border-radius: 3px; background: #0d9488; }
+
+/* The eye button hides the balance card too. */
+body.privacy-blur #heroCard b, body.privacy-blur #heroCard span, body.privacy-blur .week small { filter: blur(7px); }
+
+/* Smooth: press feedback, sliding panels, growing bars. */
+button, .tile, .kpi-card, .txn-item { -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  button, .tile, .kpi-card, .txn-item { transition: transform .14s ease, background-color .2s, opacity .2s; }
+  button:active, .tile:active, .kpi-card:active { transform: scale(.96); }
+  .txn-item:active { transform: scale(.985); }
+  .view.active > :nth-child(-n+4) { animation-delay: .03s; }
+  .view.active > :nth-child(n+5) { animation-delay: .09s; }
+  .sheet-back, .dt-back { animation: fade .18s ease-out; }
+  .sheet.bottom, .dt-box { animation: sheet-up .26s cubic-bezier(.2,.8,.2,1); }
+  .sheet.left { animation: sheet-in .26s cubic-bezier(.2,.8,.2,1); }
+  .week s { transform-origin: bottom; animation: grow .5s ease-out both; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+  @keyframes sheet-in { from { transform: translateX(-40px); opacity: 0; } }
+  @keyframes grow { from { transform: scaleY(0); } }
+}
