@@ -237,10 +237,13 @@
     ['Amazon Pay ICICI', L('Up to 5% on Amazon', 'अमेज़न पर 5% तक'), free, 'https://cardmaven.in/best-cashback-credit-cards/'],
     ['HSBC Live+', L('10% on food and grocery, capped', 'खाने और किराने पर 10%, सीमा तक'), fee, 'https://cardmaven.in/best-cashback-credit-cards/'],
   ];
-  function market(state) {
+  const pickCard = (state) => {
     const by = {};
     state.transactions.filter((x) => x.type === 'expense').forEach((x) => { by[x.category] = (by[x.category] || 0) + Number(x.amount || 0); });
-    const pick = (by['Food & Dining'] || 0) + (by.Groceries || 0) > (by.Shopping || 0) ? 2 : 0;
+    return (by['Food & Dining'] || 0) + (by.Groceries || 0) > (by.Shopping || 0) ? 2 : 0;
+  };
+  function market(state) {
+    const pick = pickCard(state);
     const item = (name, value, note, best) => `<div class="of-item${best ? ' best' : ''}"><span>${best ? ico('M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.5-3-5.5 3 1.2-6L3.2 9.400l6.100-.8z') : ''}${name}${note ? `<small>${note}</small>` : ''}</span><strong>${value}</strong></div>`;
     const head = (label, src) => `<h4>${label}<a href="${src}" target="_blank" rel="noopener">${L('Source', 'स्रोत')}</a></h4>`;
     return MARKET.map((g) => `<div class="of-group ${g.c}">${head(g.t, g.src)}${g.list.map(([n, v], i) => item(n, v, '', g.best.includes(i))).join('')}</div>`).join('')
@@ -248,19 +251,25 @@
       <p class="helper-note">${L('Starting rates and card terms checked on 23 Dec 2026. They change often and depend on your profile, so confirm with the bank.', 'शुरुआती दरें और कार्ड शर्तें 23 दिसंबर 2026 को देखी गईं। ये बदलती रहती हैं और आपकी प्रोफ़ाइल पर निर्भर हैं, बैंक से पक्का करें।')}</p>`;
   }
 
+  // Home shows only the winners; a tap opens the full list in Money guide.
   function homeOffers(state) {
-    let card = $('offerCard');
-    if (!card) {
-      card = document.createElement('div'); card.id = 'offerCard'; card.className = 'kpi-card';
-      ($('heroCard') || document.querySelector('#view-dashboard .kpi-grid')).after(card);
+    let all = $('marketCard');
+    if (!all) {
+      all = document.createElement('div'); all.id = 'marketCard'; all.className = 'kpi-card'; all.dataset.tab = 'offer';
+      all.hidden = !view.querySelector('.gd-tabs [data-key=offer].on');
+      view.querySelector('.gd-tabs').after(all);
     }
-    const best = [['gdLoan', L('Best loan offer', 'सबसे अच्छा लोन ऑफ़र')], ['gdCard', L('Best card offer', 'सबसे अच्छा कार्ड ऑफ़र')]]
-      .map(([id, label]) => { const r = $(id).querySelector('.smart-row'); return r ? row(label, `${r.querySelector('span').textContent.replace('✓ ', '')} · ${r.querySelector('strong').textContent}`) : ''; }).join('');
-    const tip = $('gdTips').querySelector('.gd-tip');
-    card.innerHTML = `<h3 class="card-title">${icon('M3 12V4h8l10 10-7 7zM7.5 8h.1')} ${L('Offers for you', 'आपके लिए ऑफ़र')}</h3>${market(state)}${best}${tip ? tip.outerHTML : ''}
-      <div class="gd-links">${LINKS.slice(0, 3).map(([t, u]) => `<a class="btn btn-sm" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}
-      <button class="btn btn-primary btn-sm" type="button">${L('Compare offers', 'ऑफ़र तुलना करें')}</button></div>`;
-    card.querySelector('button').onclick = () => document.querySelector('.bnav-btn[data-view=guide]').click(); window.guideTab('offer');
+    all.innerHTML = `<h3 class="card-title">${ico('M3 12V4h8l10 10-7 7zM7.5 8h.1')}${L('Offer details', 'ऑफ़र की जानकारी')}</h3>${market(state)}`;
+    let card = $('offerCard');
+    if (!card) { card = document.createElement('button'); card.type = 'button'; card.id = 'offerCard'; $('heroCard').before(card); }
+    const tile = (cls, label, name, value) => `<span class="tile ${cls}"><small>${label}</small><b>${value}</b><em>${name}</em></span>`;
+    const best = (g) => g.best.map((i) => g.list[i][0]);
+    const card1 = CARDS[pickCard(state)];
+    card.innerHTML = `<span class="of-title">${L('Best offers', 'सबसे अच्छे ऑफ़र')}<i>${L('Details', 'जानकारी')} ›</i></span><span class="tiles">
+      ${tile('t1', MARKET[0].t, best(MARKET[0]).join(', '), MARKET[0].list[0][1])}
+      ${tile('t2', MARKET[1].t, best(MARKET[1]).join(', '), MARKET[1].list[0][1])}
+      ${tile('t3', L('Credit card', 'क्रेडिट कार्ड'), card1[0], pickCard(state) === 2 ? '10%' : '5%')}</span>`;
+    card.onclick = () => { document.querySelector('.bnav-btn[data-view=guide]').click(); window.guideTab('offer'); window.scrollTo(0, 0); };
   }
 
   const base = window.khataExtras;
