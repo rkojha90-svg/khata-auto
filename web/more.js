@@ -93,3 +93,57 @@
   new MutationObserver(paint).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('DOMContentLoaded', paint);
 })();
+
+// Cash has no digital trail: type it (or use the keyboard mic) in one line.
+(() => {
+  let hi = false;
+  try { hi = localStorage.getItem('khata_ui_lang') === 'hi'; } catch (e) {}
+  const L = (en, h) => (hi ? h : en);
+  const inr = (n) => '₹' + Math.round(n || 0).toLocaleString('en-IN');
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const INCOME = /(received|got|salary|income|mila|mile|aaya|aaye|मिल|आया|आए|आमदनी|कमाई|वेतन)/i;
+  const FILLER = /(^|\s)(rs\.?|inr|rupees?|rupaye|mila|mile|received|got|aaya|aaye|मिला|मिले|आया|आए|cash|kharch|diye|diya|paid|spent|ko|me|mein|का|के|की|में|को|रुपये|रुपए|रुपया|खर्च|दिए|दिया|कैश|नकद)(?=\s|$)/gi;
+  function parse(line) {
+    const text = line.replace(/[०-९]/g, (d) => '०१२३४५६७८९'.indexOf(d)).replace(/₹/g, ' ').replace(/(\d),(?=\d)/g, '$1');
+    const nums = text.match(/\d+(\.\d+)?/g);
+    if (!nums || nums.length !== 1 || !(Number(nums[0]) > 0)) return null;
+    const type = INCOME.test(text) ? 'income' : 'expense';
+    const name = text.replace(nums[0], ' ').replace(FILLER, ' ').replace(/\s+/g, ' ').trim() || L('Cash', 'नकद');
+    return { type, amount: Number(nums[0]), merchant: name.slice(0, 40), category: window.KhataParser.detectCategory(line, name, type) };
+  }
+
+  function draw(state) {
+    let box = document.getElementById('cashCard');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'cashCard'; box.className = 'kpi-card';
+      (document.getElementById('tapCard') || document.querySelector('#view-dashboard .kpi-grid')).before(box);
+      box.innerHTML = `<h3 class="card-title"><svg viewBox="0 0 24 24" class="gd-ico"><path d="M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>${L('Cash entry', 'कैश एंट्री')}</h3>
+        <div class="cash-row"><input class="input" id="cashText" placeholder="${L('Vegetables 120', 'सब्ज़ी 120')}" autocomplete="off"><button type="button" class="btn btn-primary btn-sm" id="cashAdd">${L('Add', 'जोड़ें')}</button></div>
+        <p class="helper-note" id="cashNote"></p>`;
+      const add = () => {
+        const input = document.getElementById('cashText'), x = parse(input.value);
+        if (!x) { alert(L('Write what it was for and one amount, like: vegetables 120', 'किस चीज़ का और एक रकम लिखें, जैसे: सब्ज़ी 120')); return; }
+        const s = window.khataState;
+        s.transactions.unshift(Object.assign(x, { id: 'cash_' + Date.now(), date: today(), mode: 'Cash', source: 'manual', createdAt: new Date().toISOString() }));
+        input.value = '';
+        window.KhataStore.saveState(s); window.khataRender();
+      };
+      document.getElementById('cashAdd').onclick = add;
+      document.getElementById('cashText').onkeydown = (e) => { if (e.key === 'Enter') add(); };
+    }
+    const since = state.transactions.filter((t) => t.mode === 'Cash' && !t.demo).map((t) => t.date).sort()[0];
+    let hand = 0;
+    state.transactions.filter((t) => since && t.date >= since).forEach((t) => {
+      if (t.mode === 'ATM Cash' || (t.mode === 'Cash' && t.type === 'income')) hand += Number(t.amount);
+      else if (t.mode === 'Cash' && t.type === 'expense') hand -= Number(t.amount);
+    });
+    document.getElementById('cashNote').textContent = since && hand >= 0
+      ? L(`Cash in hand (from entries): ${inr(hand)}`, `हाथ में कैश (एंट्री के हिसाब से): ${inr(hand)}`)
+      : L('Type or speak with the keyboard mic. ATM cash is then not counted twice.', 'लिखें या कीबोर्ड के माइक से बोलें। फिर ATM का कैश दो बार नहीं गिना जाएगा।');
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const base = window.khataExtras;
+    window.khataExtras = (state) => { window.khataState = state; base(state); draw(state); };
+    if (window.khataRender) window.khataRender();
+  });
+})();

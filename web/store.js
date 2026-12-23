@@ -206,7 +206,7 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     const investCats = new Set(['Mutual Fund & Stocks', 'Gold & Silver', 'Investment & EMI']);
 
     (transactions || []).forEach((tx) => {
-      if (!tx.date || tx.type === 'cc_payment') return;
+      if (!tx.date || tx.type === 'cc_payment' || isAtmMove(tx, transactions)) return;
       let key = tx.date;
       if (granularity === 'daily') key = tx.date;
       else if (granularity === 'weekly') key = getWeekKey(tx.date);
@@ -302,6 +302,12 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     if (v && typeof v === 'object') Object.keys(v).forEach((k) => { v[k] = clean(v[k]); });
     return v;
   }
+
+  // Once cash spends are being entered, an ATM withdrawal only moves money from bank to hand.
+  function isAtmMove(tx, list) {
+    return tx.mode === 'ATM Cash' && tx.type === 'expense' && list.some((c) => c.mode === 'Cash' && !c.demo && c.date <= tx.date);
+  }
+  window.khataAtmMove = isAtmMove;
 
   function saveState(state) {
     clean(state);
@@ -421,6 +427,8 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
         income += tx.amount;
       } else if (tx.type === 'cc_payment') {
         ccPayments += tx.amount;
+      } else if (isAtmMove(tx, state.transactions)) {
+        return;
       } else {
         expense += tx.amount;
         if (tx.mode === 'Credit Card') ccSpend += tx.amount;
@@ -438,6 +446,7 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     let allIncome = 0;
     let allBankOut = 0;
     state.transactions.forEach((tx) => {
+      if (tx.mode === 'Cash') return;
       if (tx.type === 'income') allIncome += tx.amount;
       else if (tx.type === 'cc_payment') allBankOut += tx.amount;
       else if (tx.mode !== 'Credit Card') allBankOut += tx.amount;

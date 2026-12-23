@@ -175,6 +175,7 @@ object TransactionParser {
             lower.contains("google pay") || lower.contains("gpay") || lower.contains("paisa") || lower.contains("@ok") -> "Google Pay"
             lower.contains("paytm") || lower.contains("@pt") -> "Paytm"
             Regex("\\bcredit\\s*card\\b|\\bsbicard\\b|\\bamex\\b|\\bonecard\\b|\\bscapia\\b|avl\\s*lmt").containsMatchIn(lower) -> "Credit Card"
+            Regex("spent\\s+(?:on|using)\\s+.{0,20}\\bbank\\s+card\\b").containsMatchIn(lower) -> "Credit Card"
             Regex("\\bdebit\\s*card\\b|\\bpos\\b").containsMatchIn(lower) -> "Debit Card"
             Regex("\\batm\\b|cash\\s*wdl|cash\\s*withdrawal").containsMatchIn(lower) -> "ATM Cash"
             lower.contains("upi") || lower.contains("bhim") || lower.contains("@naviaxis") || lower.contains("@superyes") || lower.contains("@jupiteraxis") -> "UPI"

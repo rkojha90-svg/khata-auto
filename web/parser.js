@@ -241,6 +241,7 @@
     if (/\bpaytm\b|@paytm|@ptyes|@pthdfc|@ptaxis|@ptsbi/.test(lower)) return 'Paytm';
     if (/\bcredit\s*card\b|\bsbicard\b|\bcc\b|\bamex\b|\bonecard\b|\bscapia\b|\bslice\s*card\b|card\s+ending.*limit|avl\s*lmt/.test(lower)) return 'Credit Card';
     if (/\bdebit\s*card\b|\bdc\b|\bpos\b/.test(lower)) return 'Debit Card';
+    if (/spent\s+(?:on|using)\s+.{0,20}\bbank\s+card\b/.test(lower)) return 'Credit Card';
     if (/\batm\b|cash\s*wdl|cash\s*withdrawal/.test(lower)) return 'ATM Cash';
     if (/\bupi\b|vpa|bhim|@naviaxis|@superyes|@amazonpay|@apl|@rapl|@jupiteraxis|@fi/.test(lower)) return 'UPI';
     if (/\bneft\b|\brtgs\b|\bimps\b|\bnetbanking\b|\bsalary\b|\bnach\b|\bach\b/.test(lower)) return 'Bank Transfer';

@@ -1465,3 +1465,7 @@ body:not(.light) select option { background: #161b26; color: #e5e7eb; }
 body:not(.light) .gd-bar { background: rgba(45,212,191,.2); }
 body:not(.light) .of-group h4 a, body:not(.light) #view-guide a, body:not(.light) .of-title i { color: #5eead4 !important; }
 body:not(.light) .smart-row small, body:not(.light) .helper-note { color: #a7b4c2; }
+#cashCard { margin-bottom: 10px; }
+.cash-row { display: flex; gap: 8px; }
+.cash-row .input { flex: 1; min-width: 0; border-radius: 999px; }
+#cashCard .helper-note { margin: 6px 0 0; }

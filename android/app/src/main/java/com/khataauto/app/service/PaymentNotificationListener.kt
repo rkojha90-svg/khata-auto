@@ -15,6 +15,14 @@ import kotlin.concurrent.thread
 class PaymentNotificationListener : NotificationListenerService() {
 
     private val allowedPackages = setOf(
+        "com.mobikwik_new",
+        "com.freecharge.android",
+        "com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge",
+        "com.bankofbaroda.mconnect",
+        "com.Version1",
+        "com.canarabank.mobility",
+        "com.indusind.indie",
+        "com.atombank.yesbank",
         "com.phonepe.app",
         "com.google.android.apps.nbu.paisa.user", // Google Pay
         "net.one97.paytm",

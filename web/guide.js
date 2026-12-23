@@ -84,7 +84,7 @@
     const month = new Date().toISOString().slice(0, 7);
     const tx = state.transactions.filter((t) => String(t.date).startsWith(month));
     const sum = (f) => tx.filter(f).reduce((a, t) => a + Number(t.amount || 0), 0);
-    const income = sum((t) => t.type === 'income'), spend = sum((t) => t.type === 'expense');
+    const income = sum((t) => t.type === 'income'), spend = sum((t) => t.type === 'expense' && !window.khataAtmMove(t, state.transactions));
     const emi = (state.loans || []).reduce((a, l) => a + Number(l.emiAmount || 0), 0);
     const by = {};
     tx.filter((t) => t.type === 'expense').forEach((t) => { by[t.category] = (by[t.category] || 0) + Number(t.amount || 0); });

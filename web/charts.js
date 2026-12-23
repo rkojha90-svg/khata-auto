@@ -17,7 +17,7 @@
     if (!container) return;
     const map = {};
     transactions.forEach((tx) => {
-      if (!tx.date || tx.type === 'cc_payment') return;
+      if (!tx.date || tx.type === 'cc_payment' || window.khataAtmMove(tx, window.khataState ? window.khataState.transactions : [])) return;
       const ym = tx.date.slice(0, 7);
       if (!map[ym]) map[ym] = { inc: 0, exp: 0 };
       if (tx.type === 'income') map[ym].inc += tx.amount;
