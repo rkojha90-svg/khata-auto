@@ -184,6 +184,17 @@ class MainActivity : ComponentActivity() {
             if (android.os.Build.VERSION.SDK_INT >= 33) askNotifications.launch("android.permission.POST_NOTIFICATIONS")
         }
 
+        @Suppress("DEPRECATION")
+        @JavascriptInterface fun setBars(dark: Boolean) = runOnUiThread {
+            val color = android.graphics.Color.parseColor(if (dark) "#0F131C" else "#FFFFFF")
+            window.statusBarColor = color
+            window.navigationBarColor = color
+            window.decorView.setBackgroundColor(color)
+            val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            bars.isAppearanceLightStatusBars = !dark
+            bars.isAppearanceLightNavigationBars = !dark
+        }
+
         @JavascriptInterface fun exitApp() = runOnUiThread { finish() }
 
         @JavascriptInterface fun lockOn(): Boolean = lockPrefs.getBoolean("on", false)

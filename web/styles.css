@@ -1456,3 +1456,12 @@ body:not(.light) .dt-box, body:not(.light) .dt-head { background: #161b26; color
 .sr-hit small { display: block; font-size: 11px; opacity: .65; }
 @media (max-width: 768px) { .topbar-title { max-width: 84px; } }
 #toolCard .btn { white-space: nowrap; flex: none; }
+/* Dark mode contrast */
+body:not(.light) { color-scheme: dark; }
+body.light { color-scheme: light; }
+body:not(.light) .sh-bad, body:not(.light) .due, body:not(.light) #toolCard .sh-bad { color: #fca5a5 !important; }
+body:not(.light) .consent > div { background: #161b26; color: #e5e7eb; }
+body:not(.light) select option { background: #161b26; color: #e5e7eb; }
+body:not(.light) .gd-bar { background: rgba(45,212,191,.2); }
+body:not(.light) .of-group h4 a, body:not(.light) #view-guide a, body:not(.light) .of-title i { color: #5eead4 !important; }
+body:not(.light) .smart-row small, body:not(.light) .helper-note { color: #a7b4c2; }

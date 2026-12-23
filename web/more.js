@@ -84,3 +84,12 @@
     if (window.khataRender) window.khataRender();
   });
 })();
+
+// Phone status and navigation bars follow the app theme.
+(() => {
+  if (!window.Native || !window.Native.setBars) return;
+  let last = null;
+  const paint = () => { const dark = !document.body.classList.contains('light'); if (dark !== last) { last = dark; window.Native.setBars(dark); } };
+  new MutationObserver(paint).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('DOMContentLoaded', paint);
+})();
