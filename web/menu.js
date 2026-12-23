@@ -34,6 +34,7 @@
   const more = el('button', 'bnav-btn more-btn', '<b></b><b></b><b></b>');
   more.setAttribute('aria-label', 'More');
   more.onclick = () => sheet('bottom', 'More', [
+    ['<svg class="plus-ico" viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>', 'Search', () => document.querySelector('.sr-btn').click()],
     ['<svg class="plus-ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', 'Add entry', () => $('btnQuickAdd').click()],
     ['🤖', 'Auto capture', () => go('android')], ['⚙', 'Settings', () => go('settings')],
     ['📋', 'Load sample data', () => window.loadSample()], ['🗑', 'Remove sample data', () => window.removeSample()],

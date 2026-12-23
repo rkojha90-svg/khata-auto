@@ -1570,3 +1570,21 @@ svg { filter: none; }
   .bottom-nav { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; border-radius: 999px; border: 1px solid rgba(148,163,184,.35); }
   .content { padding-bottom: 96px; }
 }
+
+/* Empty strip under the title bar: keep the update card hidden when there is no update. */
+#updateCard[style*="display: none"] { display: none !important; }
+/* Search now lives in the Home bar and the menu; the other buttons get a little bigger. */
+.topbar .sr-btn { display: none !important; }
+.topbar .topbar-actions { gap: 4px; }
+.topbar .topbar-actions .btn:not(.btn-primary) .ux-ico { width: 26px; height: 26px; }
+.capsule { grid-template-columns: 31px 31px; height: 31px; }
+.capsule i { width: 31px; height: 31px; }
+.capsule.on i { transform: translateX(31px); }
+.capsule svg { width: 18px; height: 18px; }
+.quick-row button { padding-top: 6px; padding-bottom: 6px; font-size: 13px; }
+.quick-row svg { width: 28px !important; height: 28px !important; }
+.find-bar button { padding-top: 14px; padding-bottom: 14px; }
+.find-bar svg { width: 24px; height: 24px; }
+.bnav-btn svg { width: 26px; height: 26px; }
+.topbar h1, .topbar h2, .topbar .page-title { font-size: 16px; }
+.topbar .topbar-actions .btn:not(.btn-primary) { padding: 5px 3px; }
