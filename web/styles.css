@@ -1593,3 +1593,10 @@ svg { filter: none; }
 .capsule i { width: 25px; height: 27px; border-radius: 999px; }
 .capsule.on i { transform: translateX(25px); }
 .capsule svg { width: 15px; height: 15px; }
+/* Much slimmer top switches */
+.topbar .capsule { grid-template-columns: 21px 21px; height: 21px; padding: 1px; flex: none; min-height: 0; }
+.topbar .capsule i { top: 1px; left: 1px; width: 21px; height: 21px; }
+.topbar .capsule.on i { transform: translateX(21px); }
+.topbar .capsule span { font-size: 10px; min-height: 0; }
+.topbar .capsule svg { width: 12px; height: 12px; }
+.topbar .capsule em { font-size: 10px; }
