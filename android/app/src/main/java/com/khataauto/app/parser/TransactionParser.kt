@@ -19,7 +19,7 @@ object TransactionParser {
         Regex("\\b(is due on|due date|minimum amount due|bill generated|statement generated|total amount due)\\b", RegexOption.IGNORE_CASE),
         Regex("\\b(offer|pre-?approved|loan up to|apply now|cashback up to|flat \\d+%|voucher)\\b", RegexOption.IGNORE_CASE),
         Regex("\\b(failed|declined|unsuccessful|rejected|could not be processed)\\b", RegexOption.IGNORE_CASE),
-        Regex("\\b(will be debited|scheduled for|reminder)\\b", RegexOption.IGNORE_CASE)
+        Regex("\\b(will be (auto[- ]?)?(debited|deducted|charged)|scheduled for|reminder|eligible for|on your next)\\b", RegexOption.IGNORE_CASE)
     )
 
     private val bankPatterns = listOf(
@@ -103,7 +103,7 @@ object TransactionParser {
         val hasHardIgnore = Regex("\\b(failed|declined|unsuccessful|otp is|one time password)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)
         if (hasHardIgnore) return null
         // Future debits and collect requests are not money movement yet
-        if (Regex("\\b(will be (auto[\\- ]?)?(debited|credited|deducted)|to be debited|has requested|collect request)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)) return null
+        if (Regex("\\b(will be (auto[\\- ]?)?(debited|credited|deducted)|to be debited|has requested|collect request|eligible for (a |an )?(pre|loan|personal)|apply now|on your next (recharge|order|purchase))\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)) return null
 
         val hasStrongTxn = Regex("\\b(debited|credited|spent|withdrawn|payment received)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)
         if (!hasStrongTxn && nonTxnPatterns.any { it.containsMatchIn(text) }) return null
@@ -222,8 +222,10 @@ object TransactionParser {
         if (type == "cc_payment") {
             return if (text.contains("cred", ignoreCase = true)) "CRED (Credit Card Bill)" else "Credit Card Bill Payment"
         }
-        val m = Regex("\\bat\\s+([A-Za-z0-9][A-Za-z0-9 &'.\\-_]{1,36}?)(?=\\s+(?:on|via|ref|utr|upi|avl|avbl|bal|not you|if not|call|using|\\d{2}[/-]|rs\\.?|inr|₹|[.,;]|$))", RegexOption.IGNORE_CASE).find(text)
-            ?: Regex("\\b(?:to|from|towards|merchant|info[:\\s]*)\\s+([A-Za-z0-9][A-Za-z0-9 &'.\\-_]{1,36}?)(?=\\s+(?:on|via|ref|utr|upi|avl|avbl|bal|not you|if not|call|from|using|at|\\d{2}[/-]|rs\\.?|inr|₹|[.,;]|$))", RegexOption.IGNORE_CASE).find(text)
+        val vpa = Regex("credited\\s+to\\s+(?:vpa\\s+)?([a-z0-9._\\-]+)@[a-z0-9]+", RegexOption.IGNORE_CASE).find(text)
+        if (vpa != null) return vpa.groupValues[1].replace(Regex("[._\\-]+"), " ").trim().replaceFirstChar { it.titlecase(Locale.US) }
+        val m = Regex("\\bat\\s+([A-Za-z0-9][A-Za-z0-9 &'.\\-_]{1,36}?)(?=[.,;](?:\\s|$)|$|\\s+(?:on|via|ref|utr|upi|avl|avbl|bal|not you|if not|call|using|\\d{2}[/-]|rs\\.?|inr|₹|[.,;]|$))", RegexOption.IGNORE_CASE).find(text)
+            ?: Regex("\\b(?:to|from|towards|merchant|info[:\\s]*)\\s+([A-Za-z0-9][A-Za-z0-9 &'.\\-_]{1,36}?)(?=[.,;](?:\\s|$)|$|\\s+(?:on|via|ref|utr|upi|avl|avbl|bal|not you|if not|call|from|using|at|\\d{2}[/-]|rs\\.?|inr|₹|[.,;]|$))", RegexOption.IGNORE_CASE).find(text)
         val raw = m?.groupValues?.get(1)
             ?.replace(Regex("\\b(rs|inr|account|a/c|card|bank|your|the|upi|imps|neft|ref|no|debit|credit)\\b", RegexOption.IGNORE_CASE), "")
             ?.replace(Regex("\\b[xX*]{2,}\\d{3,4}\\b"), "")

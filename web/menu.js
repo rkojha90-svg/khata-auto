@@ -114,7 +114,7 @@
       const text = `KhataAuto summary, ${name}\nIncome: ${inr(sum('income'))}\nExpense: ${inr(sum('expense'))}\nEntries: ${month.length}`;
       if (window.Native && window.Native.shareText) window.Native.shareText(text);
       else if (navigator.share) navigator.share({ text }).catch(() => {});
-      else navigator.clipboard.writeText(text);
+      else if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => alert(text));
     };
   };
   window.khataRender && window.khataRender();

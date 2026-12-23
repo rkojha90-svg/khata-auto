@@ -12,7 +12,8 @@
     /\b(?:offer|pre-?approved|loan up to|apply now|cashback up to|flat \d+%|win rs|congratulations|reward points|voucher)\b/i,
     /\b(?:failed|declined|unsuccessful|rejected|could not be processed|pending approval)\b/i,
     /\b(?:mandate|autopay)\s+(?:registered|created|scheduled|reminder|upcoming)\b/i,
-    /\b(?:will be debited|scheduled for|reminder)\b/i
+    /\b(?:will be (?:auto[- ]?)?(?:debited|deducted|charged)|scheduled for|reminder)\b/i,
+    /\b(?:eligible for|on your next)\b/i
   ];
 
   const BANK_PATTERNS = [
@@ -298,11 +299,12 @@
       const bankHit = detectBank(text, '');
       if (bankHit && /\b(?:emi|loan)\b/i.test(text)) return `${bankHit} Loan EMI`;
     }
-    const atMatch = text.match(/\bat\s+([A-Za-z0-9][A-Za-z0-9 &'.\-_*]{1,36}?)(?=\s+(?:on|via|ref|utr|upi|avl|avbl|bal|not you|if not|call|using|with|\d{2}[\/\-]|rs\.?|inr|₹|[.,;]|$))/i);
+    const atMatch = text.match(/\bat\s+([A-Za-z0-9][A-Za-z0-9 &'.\-_*]{1,36}?)(?=[.,;](?:\s|$)|$|\s+(?:on|via|ref|utr|upi|avl|avbl|bal|not you|if not|call|using|with|\d{2}[\/\-]|rs\.?|inr|₹|[.,;]|$))/i);
     const patterns = [
       ...(atMatch ? [null] : []),
+      /credited\s+to\s+(?:vpa\s+)?([a-z0-9._\-]+@[a-z0-9]+)/i,
       /(?:to\s+vpa|from\s+vpa)\s+([a-z0-9._\-]+@[a-z0-9]+)/i,
-      /\b(?:to|from|towards|merchant|info[:\s]*|for)\s+([A-Za-z0-9][A-Za-z0-9 &'.\-_*]{1,40}?)(?=\s+(?:on|via|ref|utr|upi|avl|avbl|bal|not you|if not|call|from|using|with|at|\d{2}[\/\-]|rs\.?|inr|₹|[.,;]|$))/i,
+      /\b(?:to|from|towards|merchant|info[:\s]*|for)\s+([A-Za-z0-9][A-Za-z0-9 &'.\-_*]{1,40}?)(?=[.,;](?:\s|$)|$|\s+(?:on|via|ref|utr|upi|avl|avbl|bal|not you|if not|call|from|using|with|at|\d{2}[\/\-]|rs\.?|inr|₹|[.,;]|$))/i,
       /\bpaid\s+to\s+([A-Za-z0-9][A-Za-z0-9 &'.\-_]{1,36})/i,
       /\breceived\s+from\s+([A-Za-z0-9][A-Za-z0-9 &'.\-_]{1,36})/i,
       /\btrf\s+to\s+([A-Za-z0-9][A-Za-z0-9 &'.\-_]{1,36})/i,
@@ -371,6 +373,10 @@
     const text = String(rawText || '').replace(/\s+/g, ' ').trim();
     if (!text || text.length < 10) return { parsed: false, reason: 'Message too short' };
 
+    // Money that has not moved yet, and adverts, even when they say "debited" or "credited"
+    if (/\b(?:will be (?:auto[- ]?)?(?:debited|credited|deducted|charged)|to be debited|has requested|collect request|eligible for (?:a |an )?(?:pre|loan|personal)|apply now|on your next (?:recharge|order|purchase))\b/i.test(text)) {
+      return { parsed: false, reason: 'Ignored (OTP / promo / reminder / failed)' };
+    }
     // Skip OTPs, promos, due reminders, failed txns
     for (const re of NON_TXN_PATTERNS) {
       if (re.test(text) && !/\b(?:debited|credited|spent|withdrawn|payment received)\b/i.test(text)) {
