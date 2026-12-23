@@ -139,16 +139,44 @@ class MainActivity : ComponentActivity() {
         if (!asking) leftAt = System.currentTimeMillis()
     }
 
-    /** Asks for the phone PIN or fingerprint when app lock is on, after a minute away. */
+    /** Asks for the phone PIN or fingerprint when app lock is on, after 15 seconds away. */
     @Suppress("DEPRECATION")
     private fun guard() {
         if (asking) return
-        if (unlocked && System.currentTimeMillis() - leftAt > 60_000L && leftAt > 0) unlocked = false
+        if (unlocked && System.currentTimeMillis() - leftAt > 15_000L && leftAt > 0) unlocked = false
         val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
         if (!lockPrefs.getBoolean("on", false) || unlocked || !km.isDeviceSecure) { web.visibility = View.VISIBLE; return }
         web.visibility = View.INVISIBLE
         asking = true
-        confirmLock.launch(km.createConfirmDeviceCredentialIntent("KhataAuto is locked", null))
+        if (android.os.Build.VERSION.SDK_INT >= 29) askFingerprint() else askPin(km)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun askPin(km: KeyguardManager) {
+        val intent = km.createConfirmDeviceCredentialIntent("KhataAuto is locked", null)
+        if (intent != null) confirmLock.launch(intent) else { asking = false; web.visibility = View.VISIBLE }
+    }
+
+    /** Fingerprint or face first, with the phone PIN as the other way in. */
+    @androidx.annotation.RequiresApi(29)
+    @Suppress("DEPRECATION")
+    private fun askFingerprint() {
+        val builder = android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle("KhataAuto is locked")
+        if (android.os.Build.VERSION.SDK_INT >= 30) builder.setAllowedAuthenticators(
+            android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+        else builder.setDeviceCredentialAllowed(true)
+        builder.build().authenticate(android.os.CancellationSignal(), mainExecutor,
+            object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) {
+                    asking = false; unlocked = true; web.visibility = View.VISIBLE
+                }
+                override fun onAuthenticationError(code: Int, message: CharSequence) {
+                    asking = false
+                    // Cancelled by the system (app went to background): ask again on return. Otherwise close.
+                    if (code != android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_CANCELED) finish()
+                }
+            })
     }
 
     private fun publish(state: String, extra: org.json.JSONObject.() -> Unit = {}) {
