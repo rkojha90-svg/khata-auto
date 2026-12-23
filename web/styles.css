@@ -1613,3 +1613,17 @@ svg { filter: none; }
   .txn-list .txn-amt { white-space: nowrap; font-size: 15px; }
 }
 .due-banner, #heroCard, .quick-row { border-radius: 20px !important; }
+
+/* One calm palette: teal for the app, green for money in, red for money out. */
+.kpi-card.income, .kpi-card.expense, .kpi-card.balance, .kpi-card.cards { --accent: transparent; }
+.kpi-card::before { display: none !important; }
+.kpi-card.income .kpi-value { color: #047857; }
+.kpi-card.expense .kpi-value { color: #b91c1c; }
+body:not(.light) .kpi-card.income .kpi-value { color: #34d399; }
+body:not(.light) .kpi-card.expense .kpi-value { color: #fca5a5; }
+.kpi-card .kpi-ico-pill, .kpi-card .kpi-ico-pill svg, .quick-row svg { color: #0f766e !important; }
+body:not(.light) .kpi-card .kpi-ico-pill, body:not(.light) .kpi-card .kpi-ico-pill svg, body:not(.light) .quick-row svg { color: #5eead4 !important; }
+#offerCard .tile:nth-of-type(1) { background: #0f766e !important; }
+#offerCard .tile:nth-of-type(2) { background: #155e75 !important; }
+#offerCard .tile:nth-of-type(3) { background: #1e4976 !important; }
+body.light .due-banner { background: #f0fdfa !important; border-color: #99f6e4 !important; }
