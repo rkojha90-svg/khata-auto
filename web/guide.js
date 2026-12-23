@@ -209,12 +209,23 @@
     let card = $('heroCard');
     if (!card) { card = document.createElement('div'); card.id = 'heroCard'; document.querySelector('#view-dashboard .kpi-grid').before(card); }
     const month = new Date().toISOString().slice(0, 7);
-    const sum = (type) => state.transactions.filter((x) => x.type === type && String(x.date).startsWith(month)).reduce((a, x) => a + Number(x.amount || 0), 0);
+    const sum = (type) => state.transactions.filter((x) => x.type === type && String(x.date).startsWith(month) && !window.khataAtmMove(x, state.transactions)).reduce((a, x) => a + Number(x.amount || 0), 0);
     const inc = sum('income'), exp = sum('expense'), left = inc - exp;
     const pct = inc ? Math.max(0, Math.min(100, Math.round(left / inc * 100))) : 0;
     card.innerHTML = `<div><small>${L('Saved this month', 'इस महीने की बचत')}</small><b>${left < 0 ? '-' : ''}${inr(Math.abs(left))}</b>
       <span>${ico('M12 19V5M6 11l6-6 6 6')}${inr(inc)}</span><span>${ico('M12 5v14M6 13l6 6 6-6')}${inr(exp)}</span></div>
-      <div class="ring" style="--p:${pct}"><em>${pct}%</em></div>`;
+      <div class="ring" style="--p:${pct}"><em>${pct}%</em></div>${weekBars(state)}`;
+  }
+
+  // Spend on each of the last 7 days, as small bars inside the balance card.
+  function weekBars(state) {
+    const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+    const totals = days.map((d) => {
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return state.transactions.filter((x) => x.type === 'expense' && x.date === key && !window.khataAtmMove(x, state.transactions)).reduce((a, x) => a + Number(x.amount || 0), 0);
+    });
+    const max = Math.max(1, ...totals);
+    return `<div class="week"><small>${L('Last 7 days spend', 'पिछले 7 दिन का खर्च')} · ${inr(totals.reduce((a, b) => a + b, 0))}</small><div>${days.map((d, i) => `<i><s style="height:${Math.max(4, Math.round(totals[i] / max * 34))}px"></s>${d.getDate()}</i>`).join('')}</div></div>`;
   }
 
   // One-tap entry for everyday spends, and a count of days without spending.
