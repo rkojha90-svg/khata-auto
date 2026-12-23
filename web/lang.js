@@ -12,7 +12,18 @@
   const M = { January: 'जनवरी', February: 'फ़रवरी', March: 'मार्च', April: 'अप्रैल', May: 'मई', June: 'जून', July: 'जुलाई', August: 'अगस्त', September: 'सितंबर', October: 'अक्टूबर', November: 'नवंबर', December: 'दिसंबर' };
   const NUM = /\d[\d,]*(\.\d+)?/g;
   const P = [["\\bIn (\\d+)d\\b", "$1 दिन में"], ["\\bDue in (\\d+)d\\b", "$1 दिन में देय"], ["\\bIncome (?=[A-Z][a-z]{2} \\d)", "आमदनी "], ["\\bExpense (?=[A-Z][a-z]{2} \\d)", "खर्च "], ["\\bJan(?= \\d{2,4}\\b)", "जन॰"], ["\\bFeb(?= \\d{2,4}\\b)", "फ़र॰"], ["\\bMar(?= \\d{2,4}\\b)", "मार्च"], ["\\bApr(?= \\d{2,4}\\b)", "अप्रैल"], ["\\bJun(?= \\d{2,4}\\b)", "जून"], ["\\bJul(?= \\d{2,4}\\b)", "जुलाई"], ["\\bAug(?= \\d{2,4}\\b)", "अग॰"], ["\\bSep(?= \\d{2,4}\\b)", "सित॰"], ["\\bOct(?= \\d{2,4}\\b)", "अक्तू॰"], ["\\bNov(?= \\d{2,4}\\b)", "नव॰"], ["\\bDec(?= \\d{2,4}\\b)", "दिस॰"], ["^Shopping(?=: ₹)", "खरीदारी"], ["^Fuel\\ \\&\\ Auto(?=: ₹)", "ईंधन और वाहन"], ["^Groceries(?=: ₹)", "किराना"], ["^Bills\\ \\&\\ Recharge(?=: ₹)", "बिल और रिचार्ज"], ["^Other(?=: ₹)", "अन्य"], ["^Mutual\\ Fund(?=: ₹)", "म्यूचुअल फंड"], ["^Gold(?=: ₹)", "सोना"], ["^Silver(?=: ₹)", "चाँदी"], ["^Stocks\\ /\\ Equity(?=: ₹)", "शेयर"], ["^Food\\ \\&\\ Dining(?=: ₹)", "खाना-पीना"], ["^Entertainment(?=: ₹)", "मनोरंजन"], ["bill\\(s\\) in (\\d+)d", "बिल, $1 दिन में"], ["\\bmore\\b", "और"], ["\\bTotal\\b", "कुल"], ["\\bTOTAL\\b", "कुल"], ["(\\d+)% used", "$1% इस्तेमाल"], ["\\bDue Day (\\d+)", "देय दिन $1"], ["(\\d+)d left", "$1 दिन बाकी"], ["(\\d+) accts?\\b", "$1 खाते"], ["(\\d+)× recorded", "$1 बार दर्ज"], ["(\\d+)% done", "$1% पूरा"], ["\\bBy (\\d{4}-)", "तक $1"], ["\\bshares\\b", "शेयर"], ["\\bunits\\b", "इकाई"], ["• Excellent", "• उत्कृष्ट"], ["• Good", "• अच्छा"], ["• Fair", "• ठीक"], ["\\bLast: ", "पिछला: "], ["\\bNext: ", "अगला: "], ["\\(Day (\\d+)\\)", "(दिन $1)"], ["\\bEMIs?\\b(?= •)", "EMI"], ["\\(Rem: ", "(बाकी: "], ["\\bBill\\b", "बिल"], ["\\bLoan\\b", "लोन"], ["\\bPersonal\\b", "निजी"], ["\\bHome\\b", "होम"], ["\\bConsumer\\b", "उपभोक्ता"], ["\\bCard\\b", "कार्ड"], ["\\bRent & Housing\\b", "किराया और आवास"]].map(([a, b]) => [new RegExp(a, 'g'), b]);
+  // Last pass: names and short forms still in Latin letters are written in Devanagari.
+  const W = {"Kotak":"कोटक","PNB":"पीएनबी","Yes":"यस","IDFC":"आईडीएफ़सी","IndusInd":"इंडसइंड","Canara":"केनरा","Union":"यूनियन","Netflix":"नेटफ़्लिक्स","Amazon":"अमेज़न","Flipkart":"फ़्लिपकार्ट","Zomato":"ज़ोमैटो","Swiggy":"स्विगी","Jio":"जियो","Airtel":"एयरटेल","Bank":"बैंक","Central Bank of India": "सेंट्रल बैंक ऑफ़ इंडिया", "Bank of Maharashtra": "बैंक ऑफ़ महाराष्ट्र", "Amazon Pay ICICI": "अमेज़न पे आईसीआईसीआई", "Ramesh Landlord": "रमेश मकान मालिक", "Bank of Baroda": "बैंक ऑफ़ बड़ौदा", "Food & Dining": "खाना-पीना", "Fixed Deposit": "सावधि जमा", "Bajaj Finserv": "बजाज फ़िनसर्व", "SBI Cashback": "एसबीआई कैशबैक", "Digital Gold": "डिजिटल सोना", "HSBC Live+": "एचएसबीसी लाइव+", "Index Fund": "इंडेक्स फंड", "Chai Point": "चाय पॉइंट", "Google Pay": "गूगल पे", "TransUnion": "ट्रांसयूनियन", "KhataAuto": "खाताऑटो", "Axis Bank": "एक्सिस बैंक", "Millennia": "मिलेनिया", "MMTC-PAMP": "एमएमटीसी-पैम्प", "SafeGold": "सेफ़गोल्ड", "No-Cost": "बिना-ब्याज", "PhonePe": "फ़ोनपे", "Regalia": "रिगेलिया", "Zerodha": "ज़ेरोधा", "Equity": "इक्विटी", "Silver": "चाँदी", "CIBIL": "सिबिल", "ICICI": "आईसीआईसीआई", "Paytm": "पेटीएम", "Phone": "फ़ोन", "Groww": "ग्रो", "Nifty": "निफ़्टी", "HDFC": "एचडीएफ़सी", "GPay": "जीपे", "JSON": "बैकअप फ़ाइल", "Gold": "सोना", "Fine": "शुद्ध", "Ravi": "रवि", "EMI": "किस्त", "CSV": "सीएसवी", "SMS": "एसएमएस", "SBI": "एसबीआई", "ATM": "एटीएम", "SIP": "एसआईपी", "UPI": "यूपीआई", "OTP": "ओटीपी", "PPF": "पीपीएफ़", "NPS": "एनपीएस", "LIC": "एलआईसी", "RBI": "आरबीआई", "SGB": "एसजीबी", "URL": "पता", "AI": "एआई", "TV": "टीवी", "FD": "एफ़डी", "RD": "आरडी", "gm": "ग्राम"};
+  const WR = new RegExp('(?<![A-Za-z])(' + Object.keys(W).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Za-z])', 'g');
+  const words = (s) => (/https?:|\S@\S|\.sql|\.json|[{}]|sb_/.test(s) ? s : s.replace(WR, (m) => W[m]));
   function tr(s) {
+    const t = s.replace(/\s+/g, ' ').trim();
+    if (!t) return null;
+    const first = translate(t);
+    const out = words(first === null ? t : first);
+    return out === t ? null : out;
+  }
+  function translate(s) {
     const t = s.replace(/\s+/g, ' ').trim();
     if (!t) return null;
     const nums = t.match(NUM) || [];
@@ -27,6 +38,7 @@
     const p = n.parentElement;
     if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)) return;
     const out = tr(n.nodeValue);
+    if (out && p.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', n.nodeValue.trim());
     if (out && out !== n.nodeValue.trim()) n.nodeValue = n.nodeValue.replace(n.nodeValue.trim(), () => out);
   }
   function walk(root) {
