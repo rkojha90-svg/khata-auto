@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:; img-src 'self' data: blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#ffffff" />
@@ -34,6 +35,7 @@
         <button class="nav-btn" data-view="cards"><span class="nav-ico">💳</span><span data-i18n="navCards">Cards</span><span class="nav-count" id="navCntCards">0</span></button>
         <button class="nav-btn" data-view="loans"><span class="nav-ico">🏦</span><span data-i18n="navLoans">Loans / EMI</span><span class="nav-count" id="navCntLoans">0</span></button>
         <button class="nav-btn" data-view="wealth"><span class="nav-ico">💎</span><span data-i18n="navWealth">Investments</span><span class="nav-count" id="navCntInv">0</span></button>
+        <button class="nav-btn" data-view="shield"><span class="nav-ico">🔒</span><span>Safety</span></button>
         <button class="nav-btn" data-view="guide"><span class="nav-ico">💡</span><span>Money guide</span></button>
         <button class="nav-btn" data-view="book"><span class="nav-ico">📒</span><span>Finance book</span></button>
         <button class="nav-btn" data-view="reports"><span class="nav-ico">📈</span><span data-i18n="navReports">Reports</span></button>
@@ -413,6 +415,7 @@
         <!-- REPORTS & ANALYTICS -->
         <section class="view" id="view-book"></section>
         <section class="view" id="view-guide"></section>
+        <section class="view" id="view-shield"></section>
         <section class="view" id="view-reports">
           <div class="card" style="margin-bottom:16px;">
             <div class="card-header" style="margin-bottom:4px;">
@@ -644,6 +647,7 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="bottom-nav">
+    <button class="bnav-btn" data-view="shield">Safety</button>
     <button class="bnav-btn" data-view="guide">Guide</button>
     <button class="bnav-btn" data-view="book">Book</button>
     <button class="bnav-btn active" data-view="dashboard"><span>📊</span>Home</button>
@@ -969,6 +973,7 @@
   <script src="./menu.js"></script>
   <script src="./book.js"></script>
   <script src="./guide.js"></script>
+  <script src="./shield.js"></script>
   <script src="./ux.js"></script>
   <script src="./lang.js"></script>
 </body>

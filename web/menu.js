@@ -27,7 +27,7 @@
   burger.onclick = () => sheet('left', 'KhataAuto', [
     ['🏠', 'Home', () => go('dashboard')], ['💳', 'Cards', () => go('cards')],
     ['🏦', 'Loans / EMI', () => go('loans')], ['💎', 'Investments', () => go('wealth')],
-    ['💡', 'Money guide', () => go('guide')], ['📒', 'Finance book', () => go('book')], ['📈', 'Reports', () => go('reports')],
+    ['🔒', 'Safety', () => go('shield')], ['💡', 'Money guide', () => go('guide')], ['📒', 'Finance book', () => go('book')], ['📈', 'Reports', () => go('reports')],
   ]);
   document.querySelector('.topbar-left').prepend(burger);
 

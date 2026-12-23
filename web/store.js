@@ -280,7 +280,7 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createDefaultState();
-      const parsed = JSON.parse(raw);
+      const parsed = clean(JSON.parse(raw));
       const def = createDefaultState();
       return Object.assign(def, parsed, {
         cards: Array.isArray(parsed.cards) ? parsed.cards : createDefaultCards(),
@@ -296,7 +296,15 @@ Rs.2,999.00 debited from A/c XX4821 towards Bajaj Finserv No Cost EMI on 13-12-2
     }
   }
 
+  // Text from SMS, files or cloud must never carry markup into the screen.
+  function clean(v) {
+    if (typeof v === 'string') return v.replace(/[<>"`]/g, '');
+    if (v && typeof v === 'object') Object.keys(v).forEach((k) => { v[k] = clean(v[k]); });
+    return v;
+  }
+
   function saveState(state) {
+    clean(state);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {

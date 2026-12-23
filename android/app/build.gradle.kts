@@ -27,6 +27,8 @@ android {
     }
 
     buildTypes {
+        // The published APK must not be debuggable, or a cable and adb could read the data
+        getByName("debug") { isDebuggable = false }
         release {
             isMinifyEnabled = false
         }

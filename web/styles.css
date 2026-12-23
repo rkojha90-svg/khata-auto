@@ -1416,3 +1416,11 @@ body:not(.light) .of-item.best strong { color: #5eead4; }
 .tile.t1 { background: linear-gradient(145deg, #0d9488, #0f766e); }
 .tile.t2 { background: linear-gradient(145deg, #6366f1, #4338ca); }
 .tile.t3 { background: linear-gradient(145deg, #d97706, #b45309); }
+.bnav-btn[data-view="shield"] { display: none !important; }
+#view-shield .book-form { margin-bottom: 10px; }
+.sh-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; padding: 6px 0; }
+.sh-row input { width: 20px; height: 20px; accent-color: #0d9488; flex: none; }
+.sh-bad { color: #b91c1c; font-weight: 600; font-size: 13px; margin: 6px 0; }
+.consent { position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,.55); display: flex; align-items: flex-end; justify-content: center; }
+.consent > div { background: #fff; color: #0f172a; width: 100%; max-width: 480px; max-height: 92vh; overflow: auto; border-radius: 22px 22px 0 0; padding: 18px; font-size: 13px; }
+.consent .btn { width: 100%; margin-top: 8px; justify-content: center; }

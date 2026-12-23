@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         web = WebView(this)
+        applySecure()
         setContentView(web)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
@@ -127,6 +128,12 @@ class MainActivity : ComponentActivity() {
         web.evaluateJavascript("window.onUpdate && window.onUpdate($update)", null)
     }
 
+    /** Hides the app from screenshots, screen recording and screen sharing. */
+    private fun applySecure() {
+        val flag = android.view.WindowManager.LayoutParams.FLAG_SECURE
+        if (lockPrefs.getBoolean("secure", true)) window.addFlags(flag) else window.clearFlags(flag)
+    }
+
     private fun refresh() = web.evaluateJavascript("window.nativeSync && window.nativeSync()", null)
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     private fun requestSms() = askSms.launch(arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS))
@@ -154,6 +161,20 @@ class MainActivity : ComponentActivity() {
                 .put("current", AppUpdater.currentVersionName(this@MainActivity)).toString()
 
         @JavascriptInterface fun installUpdate() = runOnUiThread { install() }
+
+        @JavascriptInterface fun secureOn(): Boolean = lockPrefs.getBoolean("secure", true)
+
+        @JavascriptInterface fun setSecure(on: Boolean) = runOnUiThread {
+            lockPrefs.edit().putBoolean("secure", on).apply()
+            applySecure()
+        }
+
+        @JavascriptInterface fun remoteApps(): String = listOf(
+            "com.anydesk.anydeskandroid" to "AnyDesk", "com.teamviewer.quicksupport.market" to "TeamViewer QuickSupport",
+            "com.carriez.flutter_hbb" to "RustDesk", "com.sand.airmirror" to "AirMirror",
+        ).filter { runCatching { packageManager.getPackageInfo(it.first, 0) }.isSuccess }.joinToString { it.second }
+
+        @JavascriptInterface fun exitApp() = runOnUiThread { finish() }
 
         @JavascriptInterface fun lockOn(): Boolean = lockPrefs.getBoolean("on", false)
 
