@@ -1727,3 +1727,14 @@ body:not(.light) .bnav-btn.active { color: #5eead4; }
 .view .kpi-grid > .kpi-card.kpi-card.kpi-card { border-radius: 0 !important; margin: 0; }
 @media (max-width: 768px) { .topbar-title, .topbar h1, .topbar h2 { max-width: 122px !important; } }
 body.light { --info: #2f5d7c; --digital-cyan: #2f5d7c; }
+
+/* Credit cards wear deep wine (then navy, emerald, bronze) with a gold edge, everywhere they appear. */
+#cardsGrid .cc-visual { border: 1px solid rgba(211,180,114,.6); }
+#cardsGrid .cc-visual:nth-child(4n+1) { background: linear-gradient(135deg, #6b2d4f, #2e1020) !important; }
+#cardsGrid .cc-visual:nth-child(4n+2) { background: linear-gradient(135deg, #2b3a63, #121a30) !important; }
+#cardsGrid .cc-visual:nth-child(4n+3) { background: linear-gradient(135deg, #14524a, #08231f) !important; }
+#cardsGrid .cc-visual:nth-child(4n+4) { background: linear-gradient(135deg, #6e5326, #33260f) !important; }
+#offerCard .tile:nth-of-type(3) { background: linear-gradient(135deg, #6b2d4f, #3b1529) !important; }
+#view-dashboard .kpi-grid > .kpi-card.kpi-card.kpi-card.cards { background: linear-gradient(135deg, #6b2d4f, #3b1529); }
+#view-dashboard .kpi-card.kpi-card.cards * { color: #fff !important; }
+#view-dashboard .kpi-card.kpi-card.cards .kpi-ico-pill, #view-dashboard .kpi-card.kpi-card.cards .kpi-ico-pill svg { color: #e6cf98 !important; }
