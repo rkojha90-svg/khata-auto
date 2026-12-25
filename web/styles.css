@@ -1758,3 +1758,37 @@ body.light { --info: #2f5d7c; --digital-cyan: #2f5d7c; }
 #view-dashboard .kpi-grid > .kpi-card.kpi-card.kpi-card.cards { background: repeating-radial-gradient(circle at 115% -10%, transparent 0 13px, rgba(230,207,152,.11) 13px 14px), linear-gradient(135deg, #5a2341, #240c19); }
 #view-dashboard .kpi-card.kpi-card.kpi-card.cards .kpi-value { color: #f1e3bd !important; }
 :lang(hi) #cardsGrid .cc-visual * { letter-spacing: 0 !important; }
+
+/* Advance classy pass: one ivory, emerald and gold language on every screen. */
+body.light { background: radial-gradient(120% 50% at 50% 0%, #fffdf6 0%, transparent 70%), #f6f4ee; background-attachment: fixed; }
+.topbar { border-bottom: 1px solid rgba(168,132,58,.35) !important; }
+.view .card { border-radius: 20px; border-color: var(--border); }
+.view .card-title { letter-spacing: .01em; }
+.view .card-header .card-title::after { content: ''; display: block; width: 28px; height: 2px; margin-top: 5px; border-radius: 2px; background: linear-gradient(90deg, var(--gold), transparent); }
+.view .card-title svg, .view .gd-ico, .view .sh-row svg, #cashCard svg, #tapCard svg { color: var(--gold) !important; stroke: var(--gold) !important; }
+.view .txn-item > :first-child svg, #invList .txn-item > :first-child svg { color: var(--gold); stroke: var(--gold); }
+.view .btn-primary { background: linear-gradient(135deg, #17776a, #0c4a42) !important; border: 1px solid rgba(211,180,114,.55) !important; color: #fff; }
+.view .btn-primary svg { stroke: currentColor !important; color: inherit !important; }
+.view input:focus, .view select:focus, .view textarea:focus { outline: none; border-color: var(--gold) !important; box-shadow: 0 0 0 3px rgba(168,132,58,.16); }
+.gd-tabs button { border-color: var(--border) !important; }
+.gd-tabs button.on { background: linear-gradient(135deg, #17776a, #0c4a42) !important; }
+.gd-tabs button.on .gd-ico { stroke: #f1e3bd !important; }
+body.light .gd-tabs button:not(.on) { background: #fffdf8; }
+#view-guide .gd-row, #view-guide .gd-tip, #view-guide .gd-out { background: var(--bg-soft) !important; border: 0; border-left: 2px solid var(--gold); border-radius: 12px; }
+.bottom-nav { border: 1px solid rgba(168,132,58,.4) !important; box-shadow: 0 10px 28px -14px rgba(40,30,8,.45) !important; }
+.bnav-btn.active { background: none !important; font-weight: 700; }
+.view table th { color: var(--gold); letter-spacing: .08em; }
+
+/* Loan and goal cards share the premium face of the credit cards. */
+#loansGrid .cc-visual:nth-child(n), #goalsGrid .cc-visual:nth-child(n) { background: repeating-radial-gradient(circle at 115% -10%, transparent 0 17px, rgba(230,207,152,.09) 17px 18px), linear-gradient(135deg, var(--cc1) 0%, var(--cc2) 62%, #0b0b0e 100%) !important; border: 1px solid rgba(211,180,114,.6); border-radius: 18px; }
+#loansGrid .cc-visual:nth-child(4n+1), #goalsGrid .cc-visual:nth-child(4n+1) { --cc1: #10473f; --cc2: #071d1a; }
+#loansGrid .cc-visual:nth-child(4n+2), #goalsGrid .cc-visual:nth-child(4n+2) { --cc1: #243358; --cc2: #0f1628; }
+#loansGrid .cc-visual:nth-child(4n+3), #goalsGrid .cc-visual:nth-child(4n+3) { --cc1: #5a4320; --cc2: #241a0a; }
+#loansGrid .cc-visual:nth-child(4n+4), #goalsGrid .cc-visual:nth-child(4n+4) { --cc1: #5a2341; --cc2: #240c19; }
+#loansGrid .cc-name, #goalsGrid .cc-name { font-family: Georgia, 'Noto Serif', serif; color: #fbf3df; }
+#loansGrid .cc-bank, #goalsGrid .cc-bank, #loansGrid .cc-num { color: #e6cf98; }
+#loansGrid .cc-bar > div, #goalsGrid .cc-bar > div { background: linear-gradient(90deg, #a8843a, #f1e3bd) !important; }
+#loansGrid .cc-footer button, #goalsGrid .cc-visual button { border-radius: 999px; background: transparent; border: 1px solid rgba(230,207,152,.55); color: #f1e3bd; }
+.view .card-header .card-title { position: relative; padding-bottom: 8px; }
+.view .card-header .card-title::after { position: absolute; left: 0; bottom: 0; margin: 0; }
+:lang(hi) .view table th, :lang(hi) .view .card-title { letter-spacing: 0; }
