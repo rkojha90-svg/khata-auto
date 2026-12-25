@@ -1792,3 +1792,24 @@ body.light .gd-tabs button:not(.on) { background: #fffdf8; }
 .view .card-header .card-title { position: relative; padding-bottom: 8px; }
 .view .card-header .card-title::after { position: absolute; left: 0; bottom: 0; margin: 0; }
 :lang(hi) .view table th, :lang(hi) .view .card-title { letter-spacing: 0; }
+
+/* Day book: ruled paper like a shop's account book. */
+.name-pen { border: 0; background: none; color: var(--gold); padding: 0 6px; vertical-align: middle; }
+.greet .name-pen { display: inline-block; }
+#view-dashboard .greet { display: block; } #view-dashboard .greet strong { display: inline; }
+.name-input { font: inherit; font-size: 15px; margin-left: 8px; width: 140px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); }
+.greet > span { display: block; }
+.daybook .db-head { display: flex; align-items: center; justify-content: space-between; text-align: center; }
+.daybook .db-head button { border: 0; background: none; color: var(--gold); padding: 6px 10px; }
+.daybook .db-head button:disabled { opacity: .25; }
+.daybook .db-date { font: italic 12px Georgia, 'Noto Serif', serif; color: var(--text-muted); }
+.daybook .db-lines { margin-top: 8px; border-top: 3px double rgba(168,132,58,.45); border-left: 1px solid rgba(159,47,45,.3); padding-left: 10px; }
+.daybook .db-row { display: flex; justify-content: space-between; gap: 10px; min-height: 32px; align-items: center; border-bottom: 1px solid var(--border); font: 14px Georgia, 'Noto Serif', serif; }
+.daybook .db-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.daybook .db-empty { color: var(--text-muted); font-style: italic; }
+.daybook .in { color: var(--income); } .daybook .out { color: var(--expense); }
+.daybook .db-total { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; border-bottom: 3px double rgba(168,132,58,.45); padding: 8px 0; }
+.daybook .db-total span { display: block; font-size: 11px; color: var(--text-muted); }
+.daybook .db-total strong { font-family: Georgia, 'Noto Serif', serif; }
+.daybook .db-note { width: 100%; box-sizing: border-box; margin-top: 10px; border: 0; border-bottom: 1px dashed var(--border); background: none; color: var(--text); font: italic 14px Georgia, 'Noto Serif', serif; padding: 6px 2px; }
+#view-dashboard > .daybook { order: 7; }

@@ -31,7 +31,7 @@
       ['Top category', `${top[0]} (${inr(top[1])})`],
       ['Biggest expense', `${big.merchant} (${inr(big.amount)})`],
     ];
-    box.innerHTML = '<h3 class="card-title">💡 Smart insights</h3>' + rows.map(([a, b]) => `<div class="smart-row"><span>${a}</span><strong class="txn-amt">${esc(b)}</strong></div>`).join('');
+    box.innerHTML = '<h3 class="card-title">💡 This month</h3>' + rows.map(([a, b]) => `<div class="smart-row"><span>${a}</span><strong class="txn-amt">${esc(b)}</strong></div>`).join('');
   };
 
   // Report actions, icons only

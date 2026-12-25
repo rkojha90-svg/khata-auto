@@ -101,7 +101,7 @@
             <div class="card">
               <div class="card-header" style="margin-bottom:8px;">
                 <div>
-                  <h3 class="card-title">🤖 AI Financial Scorecard (300–900)</h3>
+                  <h3 class="card-title">🤖 Money health score (300–900)</h3>
                   <div class="helper-note" style="margin:2px 0 0;">CIBIL-style estimate based on your recorded savings, card utilization, EMIs, wealth &amp; budget. <em>(Not an official TransUnion CIBIL score.)</em></div>
                 </div>
                 <span class="badge" id="scoreGradeBadge">—</span>
@@ -168,7 +168,7 @@
         <!-- AUTO IMPORT HUB -->
         <section class="view" id="view-import">
           <div class="card" style="margin-bottom:16px;">
-            <h3 class="card-title" style="font-size:18px;margin-bottom:4px;" data-i18n="importTitle">Smart Auto-Record Hub</h3>
+            <h3 class="card-title" style="font-size:18px;margin-bottom:4px;" data-i18n="importTitle">Add from messages</h3>
             <p class="helper-note" style="margin:0 0 16px;" data-i18n="importSub">
               Paste SMS or notification text, or upload a bank or credit card CSV statement. Entries are detected automatically.
             </p>
@@ -183,7 +183,7 @@
             <div class="tab-panel active" id="tab-sms">
               <textarea class="input" id="smsInput" placeholder="Paste one or more bank, PhonePe, Google Pay, Paytm or card SMS here...&#10;&#10;Example:&#10;Sent Rs.485.00 from HDFC Bank A/c XX4821 to Swiggy via PhonePe UPI (@ybl) on 03-12-2026."></textarea>
               <div class="row-flex" style="margin-top:12px;">
-                <button class="btn btn-primary" id="btnParseSms">⚡ <span data-i18n="parseBtn">Auto-Parse &amp; Preview</span></button>
+                <button class="btn btn-primary" id="btnParseSms">⚡ <span data-i18n="parseBtn">Read messages</span></button>
                 <button class="btn" id="btnFillSampleSms">📋 <span data-i18n="sampleBtn">Sample Indian SMS Daalo</span></button>
                 <button class="btn" id="btnClearSms" data-i18n="clearBtn">Clear</button>
               </div>
@@ -343,7 +343,7 @@
           <div class="card" style="margin-top:16px;">
             <div class="card-header">
               <div>
-                <h3 class="card-title">💡 Loan Prepayment Savings Calculator</h3>
+                <h3 class="card-title">💡 Pay loan early</h3>
                 <p class="helper-note" style="margin:2px 0 0;">Har mahine thoda extra pay karne par kitna <strong>Interest</strong> aur kitne <strong>Months</strong> bach sakte hain!</p>
               </div>
             </div>
@@ -385,7 +385,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title" style="font-size:17px;">All-in-One Wealth Marketplace Tracker</h3>
+                  <h3 class="card-title" style="font-size:17px;">My investments</h3>
                   <p class="helper-note" style="margin:2px 0 0;">Track mutual funds, stocks, gold, silver, FD, PPF and NPS in one place. <em>Live market prices are not connected, so update values yourself.</em></p>
                 </div>
                 <div class="row-flex">
@@ -420,7 +420,7 @@
           <div class="card" style="margin-bottom:16px;">
             <div class="card-header" style="margin-bottom:4px;">
               <div>
-                <h3 class="card-title" style="font-size:18px;">📈 Smart Reports, Net Worth, Goals &amp; Bills</h3>
+                <h3 class="card-title" style="font-size:18px;">📈 Reports and net worth</h3>
                 <p class="helper-note" style="margin:2px 0 0;">Daily / Weekly / Monthly / Quarterly / Half-Yearly / Annual FY reports, Net Worth, Savings Goals &amp; Bills.</p>
               </div>
               <div class="row-flex">
@@ -435,7 +435,7 @@
           <div class="card" style="margin-bottom:16px;">
             <div class="card-header">
               <div>
-                <h3 class="card-title">🗓 All-Period Financial Statements (Indian FY Apr–Mar)</h3>
+                <h3 class="card-title">🗓 Income and expense statement</h3>
                 <p class="helper-note" style="margin:2px 0 0;">Daily, weekly, monthly, quarterly, half-yearly and annual reports in one tap.</p>
               </div>
               <button class="btn btn-sm" id="btnExportPeriodCsv">⬇ Export Report CSV</button>
@@ -476,7 +476,7 @@
 
             <div class="card">
               <div class="card-header">
-                <h3 class="card-title">🔁 Recurring &amp; Subscriptions Detector</h3>
+                <h3 class="card-title">🔁 Regular bills</h3>
                 <strong id="recurringTotalText" style="color:var(--primary-hover);font-size:14px;">₹0/mo</strong>
               </div>
               <div id="recurringList"></div>
@@ -557,7 +557,7 @@
             </div>
             <div class="card">
               <h3 class="card-title" style="margin-bottom:14px;">Backup &amp; Data Control</h3>
-              <p class="helper-note" style="margin-top:0;">All data stays private on this device (<code>localStorage</code>).</p>
+              <p class="helper-note" style="margin-top:0;">Your data stays on this phone.</p>
               <div class="row-flex" style="margin-bottom:12px;">
                 <button class="btn" id="btnBackupJson">⬇ Download JSON Backup</button>
                 <label class="btn" for="restoreJsonInput">⬆ Restore Backup</label>
@@ -570,7 +570,7 @@
           <div class="card" style="margin-top:16px;">
             <div class="card-header">
               <div>
-                <h3 class="card-title" style="font-size:16px;">🧠 Smart Auto-Categorize Rules</h3>
+                <h3 class="card-title" style="font-size:16px;">🧠 Category rules</h3>
                 <p class="helper-note" style="margin:2px 0 0;">Make rules for your own merchants, for example keyword <code>ramesh</code> → <code>Rent &amp; Housing</code>.</p>
               </div>
               <button class="btn btn-sm" id="btnApplyRulesAll">Apply to Existing</button>
@@ -672,7 +672,7 @@
         <input type="hidden" id="txId" />
         <input type="hidden" id="txLoanId" />
         <div class="form-group full" style="margin-bottom:12px;">
-          <label>⚡ Smart Auto-Fill from SMS / Notification (Optional)</label>
+          <label>⚡ Fill from a message (optional)</label>
           <div class="row-flex" style="flex-wrap:nowrap;">
             <input type="text" class="input" id="txQuickSms" placeholder="Paste 1 Bank / PhonePe / GPay SMS here..." style="flex:1;min-width:0;" />
             <button type="button" class="btn btn-sm" id="btnAutoFillModal">Fill</button>
@@ -976,6 +976,7 @@
   <script src="./shield.js"></script>
   <script src="./detail.js"></script>
   <script src="./more.js"></script>
+  <script src="./human.js"></script>
   <script src="./ux.js"></script>
   <script src="./lang.js"></script>
 </body>
