@@ -1,4 +1,4 @@
-const CACHE_NAME = 'khataauto-v62';
+const CACHE_NAME = 'khataauto-v63';
 const ASSETS = [
   './',
   './index.html',
