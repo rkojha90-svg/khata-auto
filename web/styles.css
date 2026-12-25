@@ -1825,3 +1825,22 @@ body:not(.light) .tab-btn.active, body:not(.light) .filter-chip.active, body:not
 .gd-tabs button.on .gd-ico { stroke: currentColor !important; }
 .view .btn-primary { background: var(--primary) !important; border: 0 !important; }
 .topbar [class*="capsule"], .topbar [class*="switch"] { box-shadow: none !important; }
+
+/* Printing and PDF preview: plain black on white, nothing coloured. */
+@media print {
+html, body, body.light, body:not(.light) { background: #fff !important; }
+body *:not(#_):not(#__), body *:not(#_):not(#__)::before, body *:not(#_):not(#__)::after { background: transparent !important; background-image: none !important; color: #111 !important; box-shadow: none !important; text-shadow: none !important; }
+body :is(.card, .kpi-card, .txn-item, .cc-visual):not(#_):not(#__) { background: #fff !important; border: 1px solid #ccc !important; }
+body .cc-num:not(#_):not(#__)::before, body .card-title:not(#_):not(#__)::after { display: none !important; }
+body svg:not(#_):not(#__) { filter: grayscale(1) brightness(.4); }
+body :is([class*="bar"] > *, [class*="progress"] > *):not(#_):not(#__) { background: #999 !important; }
+body input:not(#_):not(#__) { border: 0 !important; }
+body button:not(#_):not(#__) { display: none !important; }
+}
+.pdf-view:not(#_):not(#__), body:not(.light) .pdf-view:not(#_):not(#__) { background: #fff !important; }
+.pdf-view *:not(#_):not(#__), .pdf-view *:not(#_):not(#__)::before, .pdf-view *:not(#_):not(#__)::after { background: transparent !important; background-image: none !important; color: #111 !important; box-shadow: none !important; text-shadow: none !important; }
+.pdf-view :is(.card, .kpi-card, .txn-item, .cc-visual):not(#_):not(#__) { background: #fff !important; border: 1px solid #ccc !important; }
+.pdf-view .cc-num:not(#_):not(#__)::before, .pdf-view .card-title:not(#_):not(#__)::after { display: none !important; }
+.pdf-view svg:not(#_):not(#__) { filter: grayscale(1) brightness(.4); }
+.pdf-view :is([class*="bar"] > *, [class*="progress"] > *):not(#_):not(#__) { background: #999 !important; }
+.pdf-view input:not(#_):not(#__) { border: 0 !important; }
