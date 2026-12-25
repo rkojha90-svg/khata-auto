@@ -1681,3 +1681,49 @@ button, .tile, .kpi-card, .txn-item { -webkit-tap-highlight-color: transparent; 
   @keyframes sheet-in { from { transform: translateX(-40px); opacity: 0; } }
   @keyframes grow { from { transform: scaleY(0); } }
 }
+
+/* Classy finish: ivory paper, hairlines, deep emerald with a touch of gold, serif figures. */
+body.light { --bg: #f7f5f0; --bg-soft: #fdfcf9; --bg-card: #fff; --bg-elevated: #f1eee6; --border: #e9e4d8; --text: #17211f; --text-muted: #6a6f6b; --primary: #0f5e54; --primary-hover: #0b4a42; --income: #1f6f50; --expense: #9f2f2d; --gold: #a8843a; }
+body:not(.light) { --bg: #0e1112; --bg-soft: #14181a; --bg-card: #171c1e; --bg-elevated: #1f2527; --border: #2b3133; --primary: #17766a; --primary-hover: #1d8a7c; --gold: #d3b472; }
+body.light { background: var(--bg) !important; }
+body:not(.light) { background-image: none; }
+.card, .kpi-card, .modal-card, body.light .card, body.light .kpi-card, body.light .modal-card { background: var(--bg-card); background-image: none; border: 1px solid var(--border); border-radius: 18px; }
+.view .card, .view .kpi-card, #heroCard { box-shadow: 0 1px 2px rgba(60,50,30,.05), 0 10px 26px -20px rgba(60,50,30,.35) !important; }
+
+.greet strong, .kpi-value, #heroCard b, .ring em, .card-title, .of-title, .tile b, .txn-amt { font-family: ui-serif, Georgia, "Noto Serif", "Noto Serif Devanagari", serif; font-variant-numeric: lining-nums tabular-nums; }
+.greet strong { font-weight: 600; font-size: 23px; }
+.greet::after { content: ""; width: 34px; height: 2px; margin-top: 6px; background: var(--gold); }
+.card-title { font-weight: 600; }
+.card-title::before { display: none; }
+
+/* The four figures sit in one panel, parted by hairlines. */
+.kpi-grid { gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+.kpi-grid > .kpi-card.kpi-card, body.light .kpi-grid > .kpi-card.kpi-card, body:not(.light) .kpi-grid > .kpi-card.kpi-card { background: var(--bg-card); border: 0; border-radius: 0; box-shadow: none !important; }
+.kpi-grid > .kpi-card:active { transform: none; }
+.kpi-value { font-weight: 600; }
+body.light .kpi-card.kpi-card .kpi-ico-pill, body.light .kpi-card.kpi-card .kpi-ico-pill svg, body:not(.light) .kpi-card.kpi-card .kpi-ico-pill, body:not(.light) .kpi-card.kpi-card .kpi-ico-pill svg { color: var(--gold) !important; }
+
+body.light .quick-row.quick-row > :nth-child(n) svg, body.light #tapCard .card-title svg { color: var(--primary) !important; }
+#tapCard .gd-links > :nth-child(n) { background: transparent; border: 1px solid var(--border); color: var(--text); }
+#heroCard { border-color: rgba(168,132,58,.45); }
+.week s { background: var(--primary); }
+body:not(.light) .week s { background: #5eead4; }
+
+#offerCard .tile:nth-of-type(1) { background: #12473f !important; }
+#offerCard .tile:nth-of-type(2) { background: #1f2a44 !important; }
+#offerCard .tile:nth-of-type(3) { background: #5a4320 !important; }
+#offerCard .tile { border: 1px solid rgba(211,180,114,.45); box-shadow: none; }
+#offerCard .tile small { color: #e6cf98; opacity: 1; }
+#offerCard .of-title i { color: var(--gold) !important; }
+
+.btn-primary, .topbar .btn-primary { background: var(--primary); border-color: var(--primary); }
+.capsule { border-color: var(--border); background: var(--bg-elevated); }
+.capsule i { background: var(--primary); }
+body.light .due-banner { background: #fbf7ec !important; border-color: #e7d9b4 !important; }
+.bnav-btn.active { color: var(--primary); }
+.bnav-btn.active::after { background: var(--gold); }
+body:not(.light) .bnav-btn.active { color: #5eead4; }
+#view-dashboard .kpi-grid, .view .kpi-grid { gap: 1px !important; }
+.view .kpi-grid > .kpi-card.kpi-card.kpi-card { border-radius: 0 !important; margin: 0; }
+@media (max-width: 768px) { .topbar-title, .topbar h1, .topbar h2 { max-width: 122px !important; } }
+body.light { --info: #2f5d7c; --digital-cyan: #2f5d7c; }
