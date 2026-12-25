@@ -1813,3 +1813,15 @@ body.light .gd-tabs button:not(.on) { background: #fffdf8; }
 .daybook .db-total strong { font-family: Georgia, 'Noto Serif', serif; }
 .daybook .db-note { width: 100%; box-sizing: border-box; margin-top: 10px; border: 0; border-bottom: 1px dashed var(--border); background: none; color: var(--text); font: italic 14px Georgia, 'Noto Serif', serif; padding: 6px 2px; }
 #view-dashboard > .daybook { order: 7; }
+
+/* Flat tabs everywhere: no gradient, shadow or outline; the chosen one gets a plain soft tint. */
+.bottom-nav, body.light .bottom-nav { left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; margin: 0 !important; border: 0 !important; border-top: 1px solid var(--border) !important; border-radius: 0 !important; box-shadow: none !important; background: var(--bg-card) !important; backdrop-filter: none !important; }
+.bnav-btn, .bnav-btn.active { background: none !important; border: 0 !important; box-shadow: none !important; }
+.bnav-btn.active::after { display: none !important; }
+.tabs, .filter-bar .chip-strip, .gd-tabs, .type-pills { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.tab-btn, .filter-chip, .chip-btn, .gd-tabs button, .type-pill, body.light .gd-tabs button:not(.on) { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; color: var(--text-muted); }
+.tab-btn.active, .filter-chip.active, .gd-tabs button.on, .type-pill.active { background: rgba(15,94,84,.12) !important; color: var(--primary) !important; font-weight: 700; }
+body:not(.light) .tab-btn.active, body:not(.light) .filter-chip.active, body:not(.light) .gd-tabs button.on, body:not(.light) .type-pill.active { background: rgba(211,180,114,.16) !important; color: var(--gold) !important; }
+.gd-tabs button.on .gd-ico { stroke: currentColor !important; }
+.view .btn-primary { background: var(--primary) !important; border: 0 !important; }
+.topbar [class*="capsule"], .topbar [class*="switch"] { box-shadow: none !important; }
