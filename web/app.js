@@ -131,12 +131,20 @@
   }
 
   function switchView(view) {
+    window.scrollTo(0, 0); // before the page changes, so no extra layout pass
     currentView = view;
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${view}`));
     document.querySelectorAll('.nav-btn, .bnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
     updateTopbarTitle();
-    renderAll();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Only the opened page is redrawn; data changes redraw it through renderAll.
+    renderView(view);
+  }
+
+  function renderView(view) {
+    if (view === 'dashboard') renderDashboard();
+    if (window.khataExtras && view !== 'transactions') window.khataExtras(state);
+    const draw = { transactions: renderTransactions, cards: renderCards, loans: renderLoans, wealth: renderWealth, reports: renderReports, settings: renderSettings }[view];
+    if (draw) draw();
   }
 
   function populateStaticSelects() {
@@ -1008,13 +1016,11 @@
     if ($('navCntInv')) $('navCntInv').textContent = (state.investments || []).length;
     renderDashboard();
     if (window.khataExtras) window.khataExtras(state);
-    renderTransactions();
-    renderCards();
-    renderLoans();
-    renderWealth();
-    renderReports();
+    if (currentView !== 'dashboard') {
+      const draw = { transactions: renderTransactions, cards: renderCards, loans: renderLoans, wealth: renderWealth, reports: renderReports, settings: renderSettings }[currentView];
+      if (draw) draw();
+    }
     renderNotifCenter();
-    renderSettings();
   }
 
   // ===== AUTO-IMPORT PREVIEW =====

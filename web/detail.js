@@ -22,7 +22,7 @@
   // The same date on each loan card, added after the list is drawn.
   const grid = document.getElementById('loansGrid');
   const stamp = () => {
-    const loans = window.KhataStore.loadState().loans || [];
+    const loans = (window.khataState || window.KhataStore.loadState()).loans || [];
     grid.querySelectorAll('.cc-visual').forEach((box) => {
       const b = box.querySelector('[data-del-loan]');
       const l = b && loans.find((x) => String(x.id) === b.dataset.delLoan);
